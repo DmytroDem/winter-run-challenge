@@ -13,6 +13,18 @@
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
+.dli{display:block;width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer}
+.dli .dn{display:flex;align-items:center;gap:8px}.dli .dn .meta{margin-left:auto}.dli .dl{display:block;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ubadge{font-style:normal;background:#ff5a5a;color:#fff;border-radius:999px;padding:0 7px;font-size:12px;font-weight:700;line-height:20px}
+.dhead{display:flex;align-items:center;gap:10px}.dhead b{flex:1;font-size:15px}
+.dthread{display:flex;flex-direction:column;gap:7px;max-height:58vh;overflow:auto;padding:6px 2px 10px}
+.bub{max-width:84%;padding:8px 11px;border-radius:14px;white-space:pre-wrap;word-wrap:break-word;font-size:14.5px;line-height:1.35}
+.bub.in{align-self:flex-start;background:var(--card2);border-bottom-left-radius:4px}.bub.out{align-self:flex-end;background:#ffd120;color:#2a1d00;border-bottom-right-radius:4px}
+.bub small{display:block;opacity:.7;font-size:11px;margin-top:4px}
+.dcomp{display:flex;gap:8px;align-items:flex-end;margin-top:8px}.dcomp textarea,.dnew textarea{flex:1;width:100%;box-sizing:border-box;border-radius:12px;border:1px solid var(--line);background:var(--card2);color:inherit;font:inherit;padding:10px;resize:vertical}
+.dnew .aud{display:flex;gap:14px;flex-wrap:wrap;margin-bottom:8px}.dnew #dq{width:100%;box-sizing:border-box;margin-bottom:6px;border-radius:10px;border:1px solid var(--line);background:var(--card2);color:inherit;font:inherit;padding:8px 10px}
+.dnew .plist{max-height:220px;overflow:auto;display:flex;flex-direction:column;gap:4px;margin-bottom:6px}.dnew .plist label{display:flex;gap:8px;align-items:center}
+.dnew textarea{margin:8px 0}
 #vid{position:fixed;inset:0;z-index:70;background:rgba(10,9,32,.94);display:flex;align-items:center;justify-content:center;padding:12px}
 #vid .vbox{width:100%;max-width:760px}
 #vid .vh{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px}
@@ -793,10 +805,11 @@ function findLink(v) {
 }
 
 /* ======================= АДМІН ======================= */
-var TAB = 'regs';
+var TAB = 'regs', DLG = null, DLGT = null, COMP = false, PICK = {}, PQ = '';
 function renderAdmin() {
   var a = Z.admin;
-  var tabs = [['regs', 'Заявки', a.regs.length], ['unf', 'Незавершені', a.unfinished], ['reps', 'Звіти', a.reps.filter(function (r) { return !r.done; }).length], ['mods', 'Модерація', a.mods.length], ['blocks', 'Блоки', a.blocks.length], ['log', 'Журнал', a.log.length], ['set', 'Налаштування', (a.settings || []).length]];
+  var unread = (a.dlg || []).reduce(function (n, t) { return n + (t.unread || 0); }, 0);
+  var tabs = [['regs', 'Заявки', a.regs.length], ['dlg', 'Повідомлення', unread], ['unf', 'Незавершені', a.unfinished], ['reps', 'Звіти', a.reps.filter(function (r) { return !r.done; }).length], ['mods', 'Модерація', a.mods.length], ['blocks', 'Блоки', a.blocks.length], ['log', 'Журнал', a.log.length], ['set', 'Налаштування', (a.settings || []).length]];
   $('#app').innerHTML = header('Адмін-панель', 'Запали зиму · ' + Z.all.participants + ' учасників', '<a class="pill" href="' + esc(Z.url) + '?v=all">🏁 Гонка</a>') +
     '<div class="kpis"><div class="kpi"><b>' + a.regs.length + '</b><span>заявок чекає</span></div><div class="kpi"><b>' + a.reps.filter(function (r) { return !r.done && r.status === 'потрібна перевірка'; }).length + '</b><span>звітів на перевірці</span></div>' +
     '<div class="kpi"><b>' + a.mods.length + '</b><span>у модерації</span></div><button type="button" class="kpi" id="kunf" style="text-align:left"><b>' + a.unfinished + '</b><span>незавершених реєстрацій ›</span></button></div>' +
@@ -805,6 +818,7 @@ function renderAdmin() {
   [].forEach.call(document.querySelectorAll('.tab'), function (b) { b.onclick = function () { TAB = b.getAttribute('data-t'); renderAdmin(); }; });
   if ($('#kunf')) $('#kunf').onclick = function () { TAB = 'unf'; renderAdmin(); };
   [].forEach.call(document.querySelectorAll('[data-act]'), function (b) { b.onclick = function () { act(b); }; });
+  if (TAB === 'dlg') wireDlg();
 }
 function when(unix) { if (!unix) return ''; var d = new Date(unix * 1000); return ('0' + d.getDate()).slice(-2) + '.' + ('0' + (d.getMonth() + 1)).slice(-2) + ' ' + ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
 function tabBody(a) {
@@ -828,6 +842,7 @@ function tabBody(a) {
     return (pend.length ? pend.map(card).join('') : none('Звітів на перевірці немає')) +
       (done.length ? '<h2 style="font-size:15px;margin:18px 2px 10px;color:var(--ink2)">Нещодавно вирішені</h2>' + done.map(card).join('') : '');
   }
+  if (TAB === 'dlg') return dlgBody(a);
   if (TAB === 'unf') {
     var ul = a.unf || [];
     if (!ul.length) return none('Незавершених реєстрацій немає');
@@ -890,6 +905,85 @@ function act(b) {
     if (r.admin) { Z.admin = r.admin; if (r.all) Z.all = r.all; renderAdmin(); }
     else [].forEach.call(bs, function (x) { x.disabled = false; });
   }).catch(function (e) { toast('Не вдалося: ' + (e && e.message || 'помилка мережі')); [].forEach.call(bs, function (x) { x.disabled = false; }); });
+}
+
+/* ======================= ПОВІДОМЛЕННЯ І ДІАЛОГИ (адмін) ======================= */
+function hm(at) { var m = String(at || '').match(/^\d{4}-(\d\d)-(\d\d) (\d\d:\d\d)/); return m ? m[2] + '.' + m[1] + ' ' + m[3] : esc(at); }
+function dlgBody(a) {
+  if (DLG) {
+    var t = DLGT && DLGT.tg === DLG ? DLGT : null, nm = t ? t.name : ((a.dlg || []).filter(function (x) { return x.tg === DLG; })[0] || {}).name || ((a.people || []).filter(function (x) { return x.tg === DLG; })[0] || {}).name || ('id' + DLG);
+    return '<div class="item dhead"><button class="btn sm" id="dback" type="button">← Усі діалоги</button><b>' + esc(nm) + '</b><button class="btn sm" id="dref" type="button" aria-label="Оновити">↻</button></div>' +
+      '<div class="dthread" id="dthr">' + (!t ? '<div class="meta" style="text-align:center;padding:20px">Завантаження…</div>' : t.msgs.length ? t.msgs.map(function (x) {
+        return '<div class="bub ' + (x.dir === 'out' ? 'out' : 'in') + '">' + esc(x.text) + '<small>' + (x.dir === 'out' ? esc(x.who.replace(' (дашборд)', '')) + (x.batch ? ' · розсилка' : '') + ' · ' : '') + hm(x.at) +
+          (x.dir === 'out' && x.st && x.st !== 'надіслано' ? ' · ⚠️ ' + esc(x.st) : '') + '</small></div>';
+      }).join('') : '<div class="meta" style="text-align:center;padding:20px">Ще немає повідомлень. Напиши першим, і людина отримає його від бота.</div>') + '</div>' +
+      '<div class="dcomp"><textarea id="dtext" rows="3" maxlength="3500" placeholder="Повідомлення від організаторів…" aria-label="Текст повідомлення"></textarea><button class="btn y" id="dsend" type="button">Надіслати</button></div>';
+  }
+  var ppl = a.people || [], thr = a.dlg || [], q = PQ.toLowerCase();
+  var comp = !COMP ? '' : '<div class="item dnew"><div class="aud"><label><input type="radio" name="aud" value="all"' + (COMP === 'all' ? ' checked' : '') + '> Усім учасникам (' + ppl.length + ')</label>' +
+    '<label><input type="radio" name="aud" value="pick"' + (COMP === 'pick' ? ' checked' : '') + '> Вибраним</label></div>' +
+    (COMP === 'pick' ? '<input id="dq" type="search" placeholder="Пошук за прізвищем" value="' + esc(PQ) + '" aria-label="Пошук учасника"><div class="plist">' +
+      ppl.filter(function (p) { return !q || p.name.toLowerCase().indexOf(q) >= 0 || PICK[p.tg]; }).map(function (p) {
+        return '<label><input type="checkbox" data-pick="' + esc(p.tg) + '"' + (PICK[p.tg] ? ' checked' : '') + '> ' + esc(p.name) + ' <span class="meta">№' + esc(p.id) + '</span></label>';
+      }).join('') + '</div><div class="meta" id="pcount">Вибрано: ' + Object.keys(PICK).length + '</div>' : '') +
+    '<textarea id="btext" rows="4" maxlength="3500" placeholder="Текст повідомлення…" aria-label="Текст повідомлення"></textarea>' +
+    '<div class="acts"><button class="btn y" id="bsend" type="button">Надіслати</button><button class="btn" id="bcancel" type="button">Скасувати</button></div>' +
+    '<div class="meta">Учасник отримає повідомлення від бота з позначкою «від організаторів» і зможе відповісти прямо в чаті з ботом, відповідь з\u02bcявиться тут.</div></div>';
+  return (COMP ? comp : '<div class="acts" style="margin-bottom:10px"><button class="btn y" id="dnew" type="button">✉️ Написати / розсилка</button></div>') +
+    (thr.length ? thr.map(function (t) {
+      return '<button type="button" class="item dli" data-tg="' + esc(t.tg) + '"><span class="dn"><b>' + esc(t.name) + '</b>' + (t.unread ? '<i class="ubadge">' + t.unread + '</i>' : '') + '<span class="meta">' + hm(t.at) + '</span></span>' +
+        '<span class="meta dl">' + (t.dir === 'out' ? '↪ ' : '') + esc(t.last) + '</span></button>';
+    }).join('') : '<div class="card empty">Поки що немає діалогів. Учасники можуть написати боту, а ти — першим через «Написати».</div>');
+}
+function confirmThen(q, fn) {
+  openSheet('<h2 style="font-size:18px;margin:4px 0 8px">Підтвердити</h2><p style="color:var(--ink2)">' + esc(q) + '</p><div class="acts" style="display:flex;gap:8px;margin-top:14px"><button class="btn y" id="cfy" type="button">Так</button><button class="btn" id="cfn" type="button">Ні</button></div>');
+  $('#cfy').onclick = function () { closeSheet(); fn(); }; $('#cfn').onclick = closeSheet;
+}
+function openDlg(tg) {
+  DLG = String(tg); DLGT = null; COMP = false; TAB = 'dlg'; renderAdmin();
+  call('adminThread', Z.token, DLG).then(function (t) {
+    if (!t) return toast('Немає доступу');
+    DLGT = t; (Z.admin.dlg || []).forEach(function (x) { if (x.tg === DLG) x.unread = 0; });
+    if (TAB === 'dlg' && DLG === t.tg) renderAdmin();
+  }).catch(function (e) { toast('Не вдалося: ' + (e && e.message || 'помилка мережі')); });
+}
+function wireDlg() {
+  var th = $('#dthr'); if (th) th.scrollTop = th.scrollHeight;
+  if ($('#dback')) $('#dback').onclick = function () { DLG = null; DLGT = null; renderAdmin(); };
+  if ($('#dref')) $('#dref').onclick = function () { openDlg(DLG); };
+  if ($('#dsend')) $('#dsend').onclick = function () {
+    var b = this, txt = $('#dtext').value.trim();
+    if (!txt) return toast('Напиши текст');
+    b.disabled = true;
+    call('adminAct', Z.token, 'msg_send', DLG, txt).then(function (r) {
+      toast(r.msg || (r.ok ? 'Надіслано' : 'Помилка'));
+      if (r.admin) Z.admin = r.admin; if (r.thread) DLGT = r.thread;
+      if (!r.ok && r.thread) { renderAdmin(); $('#dtext').value = txt; return; }
+      renderAdmin();
+    }).catch(function (e) { b.disabled = false; toast('Не вдалося: ' + (e && e.message || 'помилка мережі')); });
+  };
+  if ($('#dnew')) $('#dnew').onclick = function () { COMP = 'pick'; PICK = {}; PQ = ''; renderAdmin(); };
+  if ($('#bcancel')) $('#bcancel').onclick = function () { COMP = false; renderAdmin(); };
+  [].forEach.call(document.querySelectorAll('input[name=aud]'), function (r) { r.onchange = function () { var keep = $('#btext').value; COMP = r.value; renderAdmin(); $('#btext').value = keep; }; });
+  if ($('#dq')) $('#dq').oninput = function () { var keep = $('#btext').value, pos = this.selectionStart; PQ = this.value; renderAdmin(); $('#btext').value = keep; var q = $('#dq'); q.focus(); try { q.setSelectionRange(pos, pos); } catch (e) {} };
+  [].forEach.call(document.querySelectorAll('[data-pick]'), function (c) { c.onchange = function () { var k = c.getAttribute('data-pick'); if (c.checked) PICK[k] = 1; else delete PICK[k]; $('#pcount').textContent = 'Вибрано: ' + Object.keys(PICK).length; }; });
+  if ($('#bsend')) $('#bsend').onclick = function () {
+    var b = this, txt = $('#btext').value.trim(), all = COMP === 'all', ids = Object.keys(PICK);
+    if (!txt) return toast('Напиши текст');
+    if (!all && !ids.length) return toast('Вибери хоча б одного учасника');
+    var go = function () {
+      b.disabled = true;
+      var single = !all && ids.length === 1;
+      call('adminAct', Z.token, single ? 'msg_send' : 'msg_bulk', all ? 'all' : single ? ids[0] : 'ids', single ? txt : JSON.stringify({ ids: ids, text: txt })).then(function (r) {
+        toast(r.msg || (r.ok ? 'Надіслано' : 'Помилка'));
+        if (r.admin) Z.admin = r.admin;
+        if (r.ok) { COMP = false; PICK = {}; if (single) { DLG = ids[0]; DLGT = r.thread || null; } }
+        renderAdmin(); if (!r.ok && $('#btext')) $('#btext').value = txt;
+      }).catch(function (e) { b.disabled = false; toast('Не вдалося: ' + (e && e.message || 'помилка мережі')); });
+    };
+    if (all || ids.length > 1) confirmThen('Надіслати повідомлення ' + (all ? 'всім учасникам (' + (Z.admin.people || []).length + ')' : 'вибраним (' + ids.length + ')') + '?', go); else go();
+  };
+  [].forEach.call(document.querySelectorAll('.dli'), function (b) { b.onclick = function () { openDlg(b.getAttribute('data-tg')); }; });
 }
 
 /* ======================= СТАРТ ======================= */
@@ -956,6 +1050,8 @@ function boot() {
     var want = q || (st === 'race' ? 'all' : st === 'admin' ? 'admin' : st === 'me' ? 'me' : '');
     if (want === 'me' && Z.me) Z.mode = 'me';
     else if (want === 'admin' && Z.admin) Z.mode = 'admin';
+    var dq = (location.search.match(/[?&]dlg=(\d+)/) || [])[1];
+    if (dq && Z.admin) { Z.mode = 'admin'; TAB = 'dlg'; DLG = dq; setTimeout(function () { openDlg(dq); }, 0); }
     else if (want === 'all') Z.mode = 'all';
     render();
   }).catch(function (e) {
