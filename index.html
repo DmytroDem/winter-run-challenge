@@ -425,7 +425,7 @@ $('#sheet').addEventListener('click', function (e) { if (e.target.id === 'sheet'
 function nextInfo(runs) {
   var k = lvl(runs);
   if (k >= 7) return { txt: 'Таємний рівень підкорено 🌞', pct: 100 };
-  var a = T[k], b = T[k + 1], left = b - runs, name = k + 1 === 7 ? 'таємного рівня' : LV[k + 1].short;
+  var a = T[k], b = T[k + 1], left = b - runs, name = k + 1 === 7 ? 'таємного рівня' : 'нового обʼєкта ❓';
   return { txt: 'До ' + name + ' ще ' + left + ' ' + runsW(left), pct: Math.round(100 * (runs - a) / (b - a)), lv: LV[k] };
 }
 
