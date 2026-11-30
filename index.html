@@ -1,0 +1,795 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<title>Запали зиму</title>
+<style>
+:root{
+  --bg:#16153a; --bg2:#201e55; --card:#26245e; --card2:#2e2b6c; --line:rgba(255,255,255,.09);
+  --ink:#fff; --ink2:#d3d0f6; --mute:#9a96cf; --yel:#ffd120; --yel2:#ffe66b; --red:#e8402b;
+  --ok:#43dc9c; --warn:#ffc04d; --bad:#ff8080; --r:20px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+.mnav{position:sticky;top:0;z-index:25;display:flex;gap:6px;justify-content:center;padding:8px 12px;background:rgba(22,21,58,.94);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.mnav button{flex:1;max-width:180px;min-height:40px;border-radius:12px;background:var(--card);border:1px solid var(--line);font-weight:700;font-size:14px}
+.mnav button.on{background:var(--yel);color:#2a1d00;border-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-text-size-adjust:100%}
+body{background:linear-gradient(180deg,#2a2672 0,#1c1a4a 360px,var(--bg) 700px) no-repeat,var(--bg);min-height:100vh}
+a{color:var(--yel2)}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+.wrap{max-width:760px;margin:0 auto;padding:max(12px,env(safe-area-inset-top)) 16px calc(28px + env(safe-area-inset-bottom))}
+.num{font-variant-numeric:tabular-nums}
+/* header */
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:4px 0 14px}
+.brand{display:flex;align-items:center;gap:10px;min-width:0}
+.brand .bulb{width:34px;height:34px;flex:none;border-radius:50%;background:radial-gradient(circle at 50% 45%,#fff7b0 0,#ffd120 45%,#e9a900 100%);box-shadow:0 0 18px rgba(255,209,32,.55)}
+.brand h1{font-size:19px;margin:0;line-height:1.1;letter-spacing:.2px}
+.brand small{display:block;color:var(--mute);font-size:12.5px;font-weight:500}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:9px 14px;border-radius:999px;background:var(--card);border:1px solid var(--line);font-weight:650;font-size:13.5px;white-space:nowrap;text-decoration:none;color:var(--ink)}
+.pill.y{background:var(--yel);color:#2a1d00;border-color:transparent}
+/* cards */
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px;margin:0 0 14px}
+.card h2{font-size:16px;margin:0 0 10px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.card h2 small{font-weight:500;color:var(--mute);font-size:13px}
+.hero{display:grid;grid-template-columns:auto 1fr;gap:12px 14px;align-items:center}
+.face{width:64px;height:64px;border-radius:50%;background:#3b3790;overflow:hidden;position:relative;border:2px solid rgba(255,255,255,.15)}
+.face svg{position:absolute;left:-14px;top:-6px;width:92px;height:84px}
+.hero .who b{display:block;font-size:18px;line-height:1.2}
+.hero .who span{color:var(--mute);font-size:13.5px}
+.stats{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stat{background:var(--card2);border-radius:14px;padding:10px 10px 9px}
+.stat b{display:block;font-size:24px;line-height:1.1;font-variant-numeric:tabular-nums}
+.stat span{color:var(--mute);font-size:12.5px}
+.next{grid-column:1/-1}
+.next .lbl{display:flex;justify-content:space-between;font-size:13.5px;color:var(--ink2);margin-bottom:6px;gap:8px}
+.bar{height:10px;border-radius:99px;background:rgba(255,255,255,.1);overflow:hidden}
+.bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#ffb800,var(--yel2));width:0;transition:width .8s ease}
+.kpis{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:14px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:12px 14px}
+.kpi b{display:block;font-size:26px;line-height:1.1;font-variant-numeric:tabular-nums}
+.kpi span{color:var(--mute);font-size:13px}
+@media(min-width:620px){.kpis{grid-template-columns:repeat(4,1fr)}}
+/* map */
+.mapcard{margin:0 -16px 14px;position:relative}
+.maphead{display:flex;justify-content:space-between;align-items:center;padding:0 16px 8px;gap:8px}
+.maphead h2{font-size:16px;margin:0}
+.maphead small{color:var(--mute);font-size:12.5px}
+.mapwrap{height:clamp(230px,36vh,350px);overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;scrollbar-width:none;overscroll-behavior-x:contain;touch-action:pan-x pan-y}
+.mapwrap::-webkit-scrollbar{display:none}
+.route{height:100%;width:auto;aspect-ratio:2048/427;display:block}
+@media(min-width:760px){.mapcard{margin:0 0 14px;border-radius:var(--r);overflow:hidden;background:var(--card);border:1px solid var(--line);padding-top:12px}}
+.mapctl{display:flex;gap:8px;padding:10px 16px 0;flex-wrap:wrap}
+.hint{color:var(--mute);font-size:12.5px;padding:6px 16px 0}
+.bulb{transition:opacity .35s}
+.bulb.off{opacity:0}
+.hlit{transition:opacity 1.2s;opacity:0}
+.hlit.on{opacity:1}
+.obj image{transition:opacity .4s,transform .5s cubic-bezier(.2,1.6,.4,1);transform-box:fill-box;transform-origin:50% 90%}
+.obj.hid image{opacity:0;transform:scale(.4)}
+.obj .q{transition:opacity .3s}
+.obj:not(.hid) .q{opacity:0;pointer-events:none}
+.q circle{fill:#fff;stroke:#5b4fd1;stroke-width:3}
+.q text{fill:#5b4fd1;font:800 26px system-ui;text-anchor:middle;dominant-baseline:central}
+.q.big text{font-size:36px}
+.cnt{cursor:pointer}
+.cnt rect{fill:#2b1f78;stroke:#fff;stroke-width:2.5}
+.cnt text{fill:#fff;font:800 19px system-ui;text-anchor:middle;dominant-baseline:central}
+.cnt.zero rect{fill:#7d78b8;opacity:.85}
+.cnt.sel rect{fill:var(--yel);stroke:#2b1f78}
+.cnt.sel text{fill:#2b1f78}
+.chip rect{fill:#fff;stroke:#2b1f78;stroke-width:2.5}
+.chip text{fill:#2b1f78;font:800 17px system-ui;dominant-baseline:central}
+.chip .m{fill:var(--yel);stroke:#2b1f78;stroke-width:2.5}
+.dots{opacity:0;transition:opacity .6s}.dots.on{opacity:1}
+.dot{cursor:pointer}.dot .face{stroke:#fff;stroke-width:3}.dot .stack{fill:#cfcaf7;stroke:#2b1f78;stroke-width:2.5}.dot circle.face{filter:drop-shadow(0 1.5px 1.5px rgba(30,20,80,.35))}
+.dot text{fill:#fff;font:800 13px system-ui;text-anchor:middle;dominant-baseline:central;pointer-events:none}.dot text.n{fill:#2b1f78;font-size:15px}
+/* buttons */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:42px;padding:0 16px;border-radius:14px;background:var(--card2);border:1px solid var(--line);font-weight:650;font-size:14px}
+.btn.y{background:var(--yel);color:#2a1d00;border-color:transparent}
+.btn.ok{background:#1f6b4d;border-color:#2f8f68}
+.btn.bad{background:#6b2330;border-color:#8f3442}
+.btn.sm{min-height:36px;padding:0 12px;font-size:13.5px;border-radius:12px}
+.btn[disabled]{opacity:.5}
+/* ranks */
+.ranks{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+@media(min-width:520px){.ranks{grid-template-columns:repeat(7,1fr)}}
+.rank{background:var(--card2);border-radius:14px;padding:8px 4px 7px;text-align:center;font-size:11.5px;color:var(--ink2);line-height:1.2}
+.rank .ic{height:44px;display:flex;align-items:center;justify-content:center;margin-bottom:4px}
+.rank .ic img{max-width:56px;max-height:44px}
+.rank.lock .ic img{filter:grayscale(1) brightness(.55) contrast(.8);opacity:.6}
+.rank.lock{color:var(--mute)}
+.rank b{display:block;font-size:12px;color:var(--ink)}
+.rank.lock b{color:var(--mute)}
+.rank .qm{width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,.12);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:22px;color:#cfcaff}
+.rank .qm.big{width:44px;height:44px;font-size:26px;background:rgba(255,209,32,.16);color:var(--yel2)}
+/* lists */
+.search{display:flex;gap:8px;margin-bottom:10px}
+.search input{flex:1;min-width:0;height:46px;border-radius:14px;border:1px solid var(--line);background:var(--card2);color:var(--ink);padding:0 14px;font:inherit;font-size:16px}
+.search input::placeholder{color:var(--mute)}
+.filters{display:flex;gap:6px;flex-wrap:wrap;margin:-2px 0 10px}
+.fchip{padding:6px 10px;border-radius:99px;background:var(--yel);color:#2a1d00;font-weight:700;font-size:13px}
+.rows{display:flex;flex-direction:column}
+.row{display:grid;grid-template-columns:34px 1fr auto;gap:10px;align-items:center;padding:10px 2px;border-top:1px solid var(--line);text-align:left;width:100%}
+.row:first-child{border-top:0}
+.row .pl{font-weight:800;font-size:15px;color:var(--ink2);text-align:center;font-variant-numeric:tabular-nums}
+.row .pl.m1,.row .pl.m2,.row .pl.m3{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#2a1d00}
+.row .pl.m1{background:#ffd120}.row .pl.m2{background:#d9dcf0}.row .pl.m3{background:#e9a46a}
+.row .nm{min-width:0}
+.row .nm b{display:block;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .nm .bar{display:block;height:6px;margin-top:6px}
+.row .nm small{color:var(--mute);font-size:12px}
+.row .rn{text-align:right;font-weight:800;font-size:18px;font-variant-numeric:tabular-nums;line-height:1.1}
+.row .rn small{display:block;font-weight:500;font-size:11.5px;color:var(--mute)}
+.row.me{background:rgba(255,209,32,.08);border-radius:12px}
+.more{width:100%;margin-top:8px}
+.empty{color:var(--mute);text-align:center;padding:18px 8px}
+/* reports */
+.rep{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.rep:first-child{border-top:0}
+.st{width:32px;height:32px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:16px}
+.st.ok{background:rgba(67,220,156,.16)}.st.warn{background:rgba(255,192,77,.16)}.st.bad{background:rgba(255,128,128,.16)}
+.rep b{font-weight:650}
+.rep small{display:block;color:var(--mute);font-size:12.5px}
+.rep .lnk{font-size:13px;font-weight:650;text-decoration:none;white-space:nowrap;padding:8px 2px}
+.tag{display:inline-block;font-size:12px;font-weight:700;padding:2px 8px;border-radius:99px;margin-left:4px;vertical-align:1px}
+.tag.ok{background:rgba(67,220,156,.18);color:var(--ok)}.tag.warn{background:rgba(255,192,77,.18);color:var(--warn)}.tag.bad{background:rgba(255,128,128,.18);color:var(--bad)}
+/* bottom sheet */
+.sheet{position:fixed;inset:0;z-index:30;display:flex;align-items:flex-end;justify-content:center;background:rgba(10,8,35,.6);backdrop-filter:blur(3px)}
+.sheet[hidden]{display:none}
+.sheet .pane{width:100%;max-width:640px;max-height:88vh;overflow:auto;background:#22205a;border-radius:24px 24px 0 0;padding:10px 16px calc(20px + env(safe-area-inset-bottom));animation:up .28s ease}
+@keyframes up{from{transform:translateY(40px);opacity:.4}}
+.grab{width:42px;height:5px;border-radius:9px;background:rgba(255,255,255,.25);margin:2px auto 12px}
+.sheet .x{position:sticky;top:0;float:right;width:38px;height:38px;border-radius:50%;background:var(--card2);font-size:20px;line-height:1}
+/* cinematic placeholder */
+.cine{position:fixed;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 40%,rgba(255,209,32,.26),rgba(255,209,32,0) 55%),rgba(14,12,44,.94);padding:24px}
+.cine[hidden]{display:none}
+.cine .box{text-align:center;max-width:360px;animation:pop .5s cubic-bezier(.2,1.5,.4,1)}
+@keyframes pop{from{transform:scale(.6);opacity:0}}
+.cine img{width:min(70vw,260px);filter:drop-shadow(0 0 30px rgba(255,220,80,.7));animation:glow 1.6s ease-in-out infinite alternate}
+@keyframes glow{to{filter:drop-shadow(0 0 50px rgba(255,220,80,.95))}}
+.cine .k{color:var(--yel2);font-weight:800;letter-spacing:.08em;text-transform:uppercase;font-size:13px;margin-top:16px}
+.cine h3{font-size:26px;margin:6px 0 4px}
+.cine p{color:var(--ink2);margin:0 0 18px}
+/* admin */
+.tabs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 -16px 12px;padding:0 16px}
+.tabs::-webkit-scrollbar{display:none}
+.tab{flex:none;padding:10px 14px;border-radius:14px;background:var(--card);border:1px solid var(--line);font-weight:700;font-size:14px;white-space:nowrap}
+.tab.on{background:var(--yel);color:#2a1d00;border-color:transparent}
+.tab i{font-style:normal;display:inline-block;min-width:22px;padding:0 6px;margin-left:6px;border-radius:99px;background:rgba(0,0,0,.25);font-size:12.5px}
+.tab.on i{background:rgba(0,0,0,.15)}
+.item{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;margin-bottom:10px}
+.item .h{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+.item .h b{font-size:15.5px}
+.item .meta{color:var(--mute);font-size:13px;margin-top:2px;word-break:break-word}
+.item .txt{background:var(--card2);border-radius:12px;padding:10px;margin-top:8px;font-size:13.5px;white-space:pre-wrap;word-break:break-word;max-height:160px;overflow:auto}
+.item .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.item .acts .btn{flex:1 1 auto}
+.kmrow{display:flex;gap:8px;margin-top:8px}
+.kmrow input{width:100px;height:36px;border-radius:12px;border:1px solid var(--line);background:var(--card2);color:var(--ink);padding:0 10px;font:inherit;font-size:16px}
+.sin{width:100%;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card2);color:var(--ink);padding:10px 12px;font:inherit;font-size:16px}
+textarea.sin{resize:vertical}
+.item code{font-size:12px;color:var(--ink2)}
+.log{font-size:12.5px;padding:8px 0;border-top:1px solid var(--line);word-break:break-word}
+.log:first-child{border-top:0}
+.log .e{color:var(--bad);font-weight:700}.log .w{color:var(--warn);font-weight:700}
+#toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:50;background:#fff;color:#1d1b48;font-weight:650;padding:11px 16px;border-radius:14px;box-shadow:0 8px 30px rgba(0,0,0,.35);max-width:calc(100vw - 32px);opacity:0;pointer-events:none;transition:opacity .25s}
+#toast.on{opacity:1}
+.foot{color:var(--mute);font-size:12.5px;text-align:center;margin-top:18px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<nav class="mnav" id="mnav" hidden></nav>
+<div class="wrap" id="app"></div>
+<div class="sheet" id="sheet" hidden><div class="pane" id="pane"></div></div>
+<div class="cine" id="cine" hidden></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<script src="assets.js?v=7ae77c3210"></script>
+<script>var MINIAPP={api:"https://script.google.com/macros/s/AKfycbxKG3Rez2hAaDNXYexhMqSRcpkszhpNAiXGi7R9awCvJ0m8uyRyiHyfQ8ULMy5ugj0G/exec"};</script>
+<script>
+(function () {
+'use strict';
+var Z = window.ZIMA || {}, A = window.ASSETS || {}, G = window.GEO;
+var NS = 'http://www.w3.org/2000/svg';
+var T = [0, 1, 5, 10, 15, 20, 30, 31];
+var STX = [87, 330, 555, 850, 1100, 1290, 1560, 1835];
+var ROAD = 'M87 330 H294 Q302 330 309 323 L337 300 Q347 291 360 291 H419 Q429 291 440 278 L476 240 Q486 228 500 228 H634 Q645 228 656 238 L720 283 Q733 293 747 293 H964 Q978 293 991 284 L1031 260 Q1039 255 1050 255 H1160 Q1172 255 1184 263 L1246 292 Q1257 297 1269 297 H1425 Q1435 297 1442 287 L1463 261 Q1468 255 1478 255 L1647 253 Q1655 253 1665 260 L1718 292 Q1727 297 1739 291 L1779 278 Q1786 277 1800 277 H2012';
+var LV = [
+  { k: 'home', name: 'Дім', short: 'Дім' },
+  { k: 'tp', name: 'Трансформаторна будка', short: 'ТП' },
+  { k: 'ps', name: 'Підстанція', short: 'Підстанція' },
+  { k: 'ses', name: 'Сонячна електростанція', short: 'СЕС' },
+  { k: 'ges', name: 'Гідроелектростанція', short: 'ГЕС' },
+  { k: 'tes', name: 'Теплоелектростанція', short: 'ТЕС' },
+  { k: 'aes', name: 'Атомна електростанція', short: 'АЕС' },
+  { k: 'fin', name: 'Таємний рівень', short: 'Таємний' }
+];
+var reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+var $ = function (s, r) { return (r || document).querySelector(s); };
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+function plural(n, a, b, c) { n = Math.abs(n) % 100; var d = n % 10; return n > 10 && n < 20 ? c : d === 1 ? a : d >= 2 && d <= 4 ? b : c; }
+function runsW(n) { return plural(n, 'пробіжка', 'пробіжки', 'пробіжок'); }
+function fkm(x) { return (Math.round((+x || 0) * 10) / 10).toLocaleString('uk-UA', { maximumFractionDigits: 1 }); }
+function fnum(x) { return (+x || 0).toLocaleString('uk-UA'); }
+function dd(d) { return d && d.length >= 10 ? d.slice(8, 10) + '.' + d.slice(5, 7) : '—'; }
+function img(k) { return A[k] ? 'data:image/webp;base64,' + A[k] : ''; }
+function lvl(runs) { var k = 0; for (var i = 1; i < T.length; i++) if (runs >= T[i]) k = i; return k; }
+function svgEl(tag, at, parent) { var e = document.createElementNS(NS, tag); for (var k in at) e.setAttribute(k, at[k]); if (parent) parent.appendChild(e); return e; }
+function toast(t) { var e = $('#toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(function () { e.classList.remove('on'); }, 2600); }
+function call(fn) {
+  var args = [].slice.call(arguments, 1);
+  if (window.MINIAPP) return api(fn, args);
+  return new Promise(function (ok, no) {
+    if (!window.google || !google.script) return no(new Error('offline'));
+    var r = google.script.run.withSuccessHandler(ok).withFailureHandler(no);
+    r[fn].apply(r, args);
+  });
+}
+var STATUS = {
+  'зараховано': { ic: '✅', t: 'Зараховано', c: 'ok' },
+  'потрібна перевірка': { ic: '⏳', t: 'На перевірці', c: 'warn' },
+  'відхилено': { ic: '❌', t: 'Не зараховано', c: 'bad' }
+};
+function stOf(s) { return STATUS[s] || { ic: '•', t: s || '—', c: 'warn' }; }
+var LEADER = (Z.all && Z.all.list && Z.all.list[0]) ? Z.all.list[0][2] : 0;
+var TG = window.Telegram && Telegram.WebApp;
+/** Запит до Apps Script зі сторінки Mini App: text/plain без preflight, Telegram підписує initData. */
+function api(fn, args) {
+  return fetch(MINIAPP.api, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ api: fn, args: args || [], initData: TG ? TG.initData : '' }) })
+    .then(function (r) { return r.json(); })
+    .then(function (j) { if (!j.ok) throw new Error(j.error || 'помилка сервера'); return j.result; });
+}
+
+/* ======================= КАРТА МАРШРУТУ ======================= */
+function RouteMap(host, mode) {
+  var self = this;
+  this.host = host; this.mode = mode;
+  var svg = this.svg = svgEl('svg', { 'class': 'route', viewBox: '0 0 2048 427', role: 'img', 'aria-label': 'Маршрут від дому до таємного рівня' }, host);
+  var defs = svgEl('defs', {}, svg);
+  var rg = svgEl('radialGradient', { id: 'glow' }, defs);
+  svgEl('stop', { offset: '0', 'stop-color': '#fff7b8', 'stop-opacity': '.95' }, rg);
+  svgEl('stop', { offset: '.35', 'stop-color': '#ffd84a', 'stop-opacity': '.5' }, rg);
+  svgEl('stop', { offset: '1', 'stop-color': '#ffd84a', 'stop-opacity': '0' }, rg);
+  svgEl('image', { href: img('base'), width: 2048, height: 427 }, svg);
+  this.road = svgEl('path', { d: ROAD, fill: 'none', stroke: 'none' }, svg);
+  // будинки, що загоряються
+  this.houses = Object.keys(G.houses).map(function (k) {
+    var h = G.houses[k];
+    var e = svgEl('image', { href: img('l_' + k), x: h.x, y: h.y, width: h.w, height: h.h, 'class': 'hlit' }, svg);
+    return { e: e, at: self.runsAtX(h.cx) };
+  });
+  // об'єкти рівнів + «?»
+  this.objs = [];
+  for (var k = 1; k <= 7; k++) {
+    var o = G.objs[LV[k].k], g = svgEl('g', { 'class': 'obj hid', 'data-k': k }, svg);
+    svgEl('image', { href: img('o_' + LV[k].k), x: o.x, y: o.y, width: o.w, height: o.h }, g);
+    var cx = o.x + o.w / 2, cy = o.y + o.h * 0.55, big = k === 7, q = svgEl('g', { 'class': 'q' + (big ? ' big' : ''), transform: 'translate(' + cx + ' ' + cy + ')' }, g);
+    svgEl('circle', { r: big ? 30 : 22 }, q);
+    svgEl('text', {}, q).textContent = '?';
+    (function (kk) { g.addEventListener('click', function () { self.onObj && self.onObj(kk); }); })(k);
+    this.objs[k] = g;
+  }
+  // лампочки гірлянди: поріг у пробіжках пропорційно відрізку
+  var segs = [[], [], [], [], [], [], [], []];
+  G.bulbs.forEach(function (b) { var s = 7; for (var i = 1; i <= 7; i++) if (b.x <= STX[i]) { s = i; break; } segs[s].push(b); });
+  this.bulbs = [];
+  var bg = svgEl('g', {}, svg);
+  segs.forEach(function (list, s) {
+    list.sort(function (a, b) { return a.x - b.x; });
+    list.forEach(function (b, j) {
+      var thr = T[s - 1] + (T[s] - T[s - 1]) * (j + 0.5) / list.length;
+      var g = svgEl('g', { 'class': 'bulb off' }, bg);
+      svgEl('circle', { cx: b.x, cy: b.y, r: 17, fill: 'url(#glow)' }, g);
+      svgEl('circle', { cx: b.x, cy: b.y, r: b.r, fill: '#ffe24d', stroke: '#2a2350', 'stroke-width': 1.1 }, g);
+      self.bulbs.push({ e: g, thr: thr });
+    });
+  });
+  this.marks = svgEl('g', {}, svg);
+  this.actors = svgEl('g', {}, svg);
+  this.dist = STX.map(function (x) { return self.distAtX(x); });
+  this.r = -1;
+}
+RouteMap.prototype.distAtX = function (x) {
+  var lo = 0, hi = this.road.getTotalLength();
+  for (var i = 0; i < 30; i++) { var mid = (lo + hi) / 2; if (this.road.getPointAtLength(mid).x < x) lo = mid; else hi = mid; }
+  return (lo + hi) / 2;
+};
+RouteMap.prototype.runsAtX = function (x) {
+  if (x <= STX[0]) return 0;
+  for (var i = 1; i < STX.length; i++) if (x <= STX[i]) return T[i - 1] + (T[i] - T[i - 1]) * (x - STX[i - 1]) / (STX[i] - STX[i - 1]);
+  return 31;
+};
+RouteMap.prototype.distAtRuns = function (r) {
+  r = Math.max(0, Math.min(31, r));
+  for (var i = 1; i < T.length; i++) if (r <= T[i]) return this.dist[i - 1] + (this.dist[i] - this.dist[i - 1]) * (r - T[i - 1]) / (T[i] - T[i - 1]);
+  return this.dist[7];
+};
+RouteMap.prototype.runsAtDist = function (d) {
+  for (var i = 1; i < T.length; i++) if (d <= this.dist[i]) return T[i - 1] + (T[i] - T[i - 1]) * (d - this.dist[i - 1]) / (this.dist[i] - this.dist[i - 1]);
+  return 31;
+};
+RouteMap.prototype.pt = function (d) { var p = this.road.getPointAtLength(d); return { x: p.x, y: p.y }; };
+/** Світло на карті до позиції r (у пробіжках): лампочки й будинки. */
+RouteMap.prototype.light = function (r) {
+  if (Math.abs(r - this.r) < 1e-4) return;
+  this.r = r;
+  this.bulbs.forEach(function (b) { b.e.classList.toggle('off', r < b.thr); });
+  this.houses.forEach(function (h) { h.e.classList.toggle('on', r >= h.at - 0.01); });
+};
+RouteMap.prototype.reveal = function (k, on) { if (this.objs[k]) this.objs[k].classList.toggle('hid', !on); };
+RouteMap.prototype.scale = function () { return this.svg.getBoundingClientRect().height / 427; };
+RouteMap.prototype.center = function (x, smooth) {
+  var h = this.host, left = x * this.scale() - h.clientWidth / 2;
+  if (smooth && h.scrollTo) h.scrollTo({ left: left, behavior: 'smooth' }); else h.scrollLeft = left;
+};
+/** Камера стежить за Рорі, поки користувач не крутить карту сам. */
+RouteMap.prototype.follow = function (x) {
+  if (this.hold && Date.now() < this.hold) return;
+  var h = this.host, s = this.scale(), want = x * s - h.clientWidth / 2;
+  h.scrollLeft += (want - h.scrollLeft) * 0.12;
+};
+RouteMap.prototype.watchUser = function () {
+  var self = this, h = this.host;
+  ['touchstart', 'pointerdown', 'wheel'].forEach(function (ev) { h.addEventListener(ev, function () { self.hold = Date.now() + 3500; }, { passive: true }); });
+};
+
+/* ======================= РОРІ ======================= */
+function Rori(map, label, medal, chipY, medalColor) {
+  this.map = map;
+  var g = this.g = svgEl('g', { 'class': 'actor' }, map.actors);
+  svgEl('ellipse', { cy: 1, rx: 19, ry: 3.5, fill: '#2b1f60', opacity: '.28' }, g);
+  this.sp = svgEl('svg', { x: -48, y: -84, width: 96, height: 88, viewBox: '0 0 384 352', overflow: 'hidden' }, g);
+  svgEl('image', { href: img('rori'), width: 1920, height: 1408 }, this.sp);
+  if (label) {
+    var c = svgEl('g', { 'class': 'chip', transform: 'translate(0 ' + (chipY || -100) + ')' }, g);
+    var rect = svgEl('rect', { rx: 15, ry: 15, height: 30, y: -15 }, c);
+    var m = svgEl('circle', { 'class': 'm', r: 11, cx: 0 }, c);
+    var mt = svgEl('text', { 'text-anchor': 'middle' }, c); mt.textContent = medal;
+    var t = svgEl('text', {}, c); t.textContent = label;
+    var w = Math.min(260, 30 + label.length * 9.2);
+    rect.setAttribute('width', w); rect.setAttribute('x', -w / 2);
+    m.setAttribute('cx', -w / 2 + 16); mt.setAttribute('x', -w / 2 + 16); t.setAttribute('x', -w / 2 + 32);
+    if (medalColor) m.style.fill = medalColor;
+  }
+  this.d = 0; this.frame(19);
+}
+Rori.prototype.frame = function (i) { this.sp.setAttribute('viewBox', (i % 5 * 384) + ' ' + (Math.floor(i / 5) * 352) + ' 384 352'); };
+Rori.prototype.place = function (d, dx) { this.d = d; var p = this.map.pt(d); this.x = p.x + (dx || 0); this.g.setAttribute('transform', 'translate(' + this.x + ' ' + p.y + ')'); };
+
+/* ---- анімація: кадри як у референсі (біг 0–7, розворот 8→19) ---- */
+var RUN_MS = 70, TURN_MS = 60, TURN = 11 * TURN_MS;
+var Play = { skip: false };
+function tween(ms, step) {
+  return new Promise(function (done) {
+    if (Play.skip || reduced) { step(ms, 1); return done(); }
+    var t0 = performance.now();
+    (function f(now) {
+      if (Play.skip) { step(ms, 1); return done(); }
+      var el = Math.min(ms, now - t0); step(el, el / ms);
+      if (el >= ms) done(); else requestAnimationFrame(f);
+    })(t0);
+  });
+}
+function wait(ms) { return tween(ms, function () {}); }
+function turnOut(a) { return tween(TURN, function (el) { a.frame(19 - Math.min(11, Math.floor(el / TURN_MS))); }); }
+function turnIn(a) { return tween(TURN, function (el) { a.frame(8 + Math.min(11, Math.floor(el / TURN_MS))); }); }
+function runTo(a, d1, speed, onMove) {
+  var d0 = a.d, steps = Math.max(1, Math.round((d1 - d0) * 8 / (4 * RUN_MS) / speed)), ms = steps * 4 * RUN_MS;
+  return tween(ms, function (el, p) {
+    var e = p < .15 ? p * p / .255 : p > .85 ? 1 - (1 - p) * (1 - p) / .255 : (p - .075) / .85;
+    a.place(d0 + (d1 - d0) * e, a.dx);
+    a.frame(p >= 1 ? 8 : (2 + Math.floor(el / RUN_MS)) % 8);
+    if (onMove) onMove(a);
+  });
+}
+
+/* ======================= СІНЕМАТИК (заглушка) =======================
+   Сюди підключаються сцени рівнів: Cine.play(k) має повернути Promise, що завершується після сцени. */
+var Cine = {
+  play: function (k) {
+    if (Play.skip || reduced) return Promise.resolve();
+    var box = $('#cine');
+    box.innerHTML = '<div class="box"><img alt="" src="' + img('o_' + LV[k].k) + '"><div class="k">' + (k === 7 ? 'Галактичний електрик' : k + '-й розряд') + '</div>' +
+      '<h3>' + esc(k === 7 ? 'Таємний рівень відкрито!' : LV[k].name) + '</h3><p>' + (k === 7 ? 'Ти пробіг(-ла) понад 30 разів' : 'Відкрито на ' + T[k] + '-й пробіжці') + '</p>' +
+      '<button class="btn y" type="button">Далі</button></div>';
+    box.hidden = false;
+    return new Promise(function (done) {
+      var close = function () { clearTimeout(t); box.hidden = true; box.innerHTML = ''; done(); };
+      var t = setTimeout(close, 5000);
+      box.querySelector('button').onclick = close; box.onclick = function (e) { if (e.target === box) close(); };
+    });
+  }
+};
+
+/* ======================= СПІЛЬНІ ШМАТКИ ======================= */
+function header(title, sub, right) {
+  if (Z.miniapp && right && right.indexOf('?v=all') >= 0) right = '';
+  return '<header class="top"><div class="brand"><div class="bulb" aria-hidden="true"></div><div><h1>' + esc(title) + '</h1><small>' + esc(sub) + '</small></div></div>' + (right || '') + '</header>';
+}
+function period() { return 'Бігаємо з Авророю · 01.12 – 28.02'; }
+function repRow(r) {
+  var s = stOf(r.status), km = r.km === null || r.km === '' || r.km === undefined ? 'км не вказано' : fkm(r.km) + ' км';
+  var why = r.reason && r.status !== 'зараховано' ? '<small>' + esc(r.reason) + '</small>' : (/^другий звіт/.test(r.reason || '') ? '<small>другий звіт за добу · на контролі</small>' : '');
+  return '<div class="rep"><div class="st ' + s.c + '" aria-hidden="true">' + s.ic + '</div><div><b class="num">' + dd(r.date) + ' · ' + km + '</b>' +
+    '<small><span class="tag ' + s.c + '">' + s.t + '</span> звіт #' + esc(r.id) + '</small>' + why + '</div>' +
+    (r.link ? '<a class="lnk" href="' + esc(r.link) + '" target="_blank" rel="noopener">Повідомлення ↗</a>' : '<span></span>') + '</div>';
+}
+function faceSvg() { return '<svg viewBox="' + (19 % 5 * 384) + ' ' + (Math.floor(19 / 5) * 352) + ' 384 352" aria-hidden="true"><image href="' + img('rori') + '" width="1920" height="1408"/></svg>'; }
+function openSheet(html) { $('#pane').innerHTML = '<div class="grab"></div><button class="x" type="button" aria-label="Закрити">×</button>' + html; $('#sheet').hidden = false; $('#pane .x').onclick = closeSheet; }
+function closeSheet() { $('#sheet').hidden = true; }
+$('#sheet').addEventListener('click', function (e) { if (e.target.id === 'sheet') closeSheet(); });
+function nextInfo(runs) {
+  var k = lvl(runs);
+  if (k >= 7) return { txt: 'Таємний рівень підкорено 🌞', pct: 100 };
+  var a = T[k], b = T[k + 1], left = b - runs, name = k + 1 === 7 ? 'таємного рівня' : LV[k + 1].short;
+  return { txt: 'До ' + name + ' ще ' + left + ' ' + runsW(left), pct: Math.round(100 * (runs - a) / (b - a)), lv: LV[k] };
+}
+
+/* ======================= ОСОБИСТИЙ ======================= */
+function renderMe() {
+  var me = Z.me, runs = me.runs, n = nextInfo(runs), k = lvl(runs), all = Z.all || { participants: 0 };
+  var html = header('Мій маршрут', period(), '<a class="pill" href="' + esc(Z.url) + '?v=all">🏁 Гонка</a>') +
+    '<section class="card hero"><div class="face">' + faceSvg() + '</div><div class="who"><b>' + esc(me.name) + '</b><span>' + (k ? esc(LV[k].name) + ' · ' + (k === 7 ? 'галактичний електрик' : k + '-й розряд') : 'Старт біля дому') + '</span></div>' +
+    '<div class="stats"><div class="stat"><b>' + runs + '</b><span>' + runsW(runs) + '</span></div><div class="stat"><b>' + fkm(me.km) + '</b><span>км</span></div><div class="stat"><b>' + (runs ? me.place : '—') + '</b><span>місце з ' + all.participants + '</span></div></div>' +
+    '<div class="next"><div class="lbl"><span>' + esc(n.txt) + '</span><span class="num">' + n.pct + '%</span></div><div class="bar"><i id="nbar"></i></div></div></section>' +
+    '<section class="mapcard"><div class="maphead"><h2>Маршрут Рорі</h2><small>гортай карту пальцем</small></div><div class="mapwrap" id="map"></div>' +
+    '<div class="mapctl"><button class="btn y sm" id="replay" type="button">▶ Повторити маршрут</button><button class="btn sm" id="skip" type="button" hidden>⏭ Пропустити</button></div></section>' +
+    '<section class="card"><h2>Розряди <small>' + Math.min(k, 7) + ' з 7</small></h2><div class="ranks">' + ranksHtml(runs) + '</div></section>' +
+    '<section class="card"><h2>Мої звіти <small>' + me.reports.length + '</small></h2>' + (me.reports.length ? me.reports.map(repRow).join('') : '<div class="empty">Звітів ще немає. Пробіжка від 2 км + скриншот у групі = лампочка.</div>') + '</section>' +
+    '<p class="foot">' + (Z.miniapp ? 'Дані оновлюються після кожного звіту.' : 'Посилання особисте, не пересилай його. Нове: /newlink у боті.') + (Z.group ? ' · <a href="' + esc(Z.group) + '">Група</a>' : '') + '</p>';
+  $('#app').innerHTML = html;
+  setTimeout(function () { $('#nbar').style.width = n.pct + '%'; }, 60);
+  var map = new RouteMap($('#map'), 'me'); map.watchUser();
+  map.onObj = function (kk) {
+    if (runs >= T[kk]) return Cine.play(kk);
+    toast(kk === 7 ? (LEADER >= 31 ? 'Таємний рівень: понад 30 пробіжок' : 'Таємний рівень. Що там — поки ніхто не знає 😉')
+      : (LEADER >= T[kk] ? LV[kk].name : 'Об\'єкт') + ': відкриється на ' + T[kk] + '-й пробіжці');
+  };
+  var rori = new Rori(map);
+  var from = me.seen === null || me.seen === undefined ? 0 : Math.min(me.seen, runs);
+  function state(r) { map.light(r); for (var i = 1; i <= 7; i++) map.reveal(i, r >= T[i]); rori.place(map.distAtRuns(r)); }
+  state(from);
+  requestAnimationFrame(function () { map.center(rori.x); });
+  var playing = false;
+  function play(a, b, withCine) {
+    if (playing) return; playing = true; Play.skip = false;
+    $('#skip').hidden = false; $('#replay').disabled = true;
+    state(a); rori.frame(19); map.center(rori.x);
+    seq(map, rori, a, b, withCine).then(function () {
+      playing = false; Play.skip = false; state(b); rori.frame(19);
+      $('#skip').hidden = true; $('#replay').disabled = false; map.center(rori.x, true);
+      if (b > (me.seen || 0)) { me.seen = b; call('dashSeen', Z.token, b).catch(function () {}); }
+    }).catch(function (e) { playing = false; $('#skip').hidden = true; $('#replay').disabled = false; if (window.console) console.error(e); });
+  }
+  $('#skip').onclick = function () { Play.skip = true; };
+  $('#replay').onclick = function () { play(0, runs, false); };
+  if (runs > from) setTimeout(function () { play(from, runs, true); }, 700);
+  else if (me.seen === null || me.seen === undefined) call('dashSeen', Z.token, runs).catch(function () {});
+}
+function ranksHtml(runs) {
+  var h = '';
+  for (var k = 1; k <= 7; k++) {
+    var open = runs >= T[k];
+    h += '<div class="rank' + (open ? '' : ' lock') + '"><div class="ic">' + (open ? '<img alt="" src="' + img('o_' + LV[k].k) + '">' : '<div class="qm' + (k === 7 ? ' big' : '') + '">?</div>') + '</div>' +
+      '<b>' + esc(open ? LV[k].short : '???') + '</b>' + (k === 7 ? '31+' : T[k]) + '</div>';
+  }
+  return h;
+}
+/** Біг по зупинках: розворот, біг до наступного об'єкта, розворот обличчям, сінематик, пауза. */
+function seq(map, a, from, to, withCine) {
+  var r = from;
+  function onMove() { var rr = map.runsAtDist(a.d); map.light(rr); map.follow(a.x); }
+  function step() {
+    if (r >= to - 1e-6) return Promise.resolve();
+    var k = 1; while (k < 7 && T[k] <= r + 1e-6) k++;
+    var dest = Math.min(to, T[k]);
+    return runTo(a, map.distAtRuns(dest), 1, onMove).then(function () {
+      r = dest; map.light(r);
+      return turnIn(a).then(function () {
+        if (Math.abs(dest - T[k]) < 1e-6) {
+          map.reveal(k, true);
+          return (withCine ? Cine.play(k) : wait(500)).then(function () { return wait(450); });
+        }
+      }).then(function () { if (r < to - 1e-6) return turnOut(a).then(step); });
+    });
+  }
+  return turnOut(a).then(step);
+}
+
+/* ======================= ЗАГАЛЬНИЙ ======================= */
+var LIST = [], FILTER = null, SHOWN = 12;
+function renderAll() {
+  var s = Z.all;
+  LIST = s.list.map(function (r) { return { id: r[0], name: r[1], runs: r[2], km: r[3], place: r[4] }; });
+  var back = Z.mode === 'admin' ? '' : '';
+  $('#app').innerHTML = header('Гонка «Запали зиму»', period(), Z.group ? '<a class="pill" href="' + esc(Z.group) + '">👥 Група</a>' : back) +
+    '<div class="kpis"><div class="kpi"><b>' + fnum(s.participants) + '</b><span>учасників</span></div><div class="kpi"><b>' + fnum(s.runs) + '</b><span>' + runsW(s.runs) + ' зараховано</span></div>' +
+    '<div class="kpi"><b>' + fkm(s.km) + '</b><span>км разом</span></div><div class="kpi"><b>' + fnum(s.today) + '</b><span>' + runsW(s.today) + ' сьогодні</span></div></div>' +
+    '<section class="mapcard"><div class="maphead"><h2>Гонка</h2><small>Рорі — топ-3 · кружечки — інші учасники · тапни, щоб побачити хто</small></div><div class="mapwrap" id="map"></div></section>' +
+    '<section class="card" id="listcard"><h2>Учасники <small>' + s.active + ' на маршруті</small></h2>' +
+    '<form class="search" id="sf" autocomplete="off"><input id="q" type="search" inputmode="search" placeholder="Прізвище або посилання" aria-label="Пошук: прізвище або посилання на повідомлення зі звітом"><button class="btn y" type="submit" aria-label="Знайти" style="padding:0 14px">🔎</button></form>' +
+    '<div class="filters" id="filters"></div><div class="rows" id="rows"></div></section>' +
+    '<p class="foot">Оновлюється раз на хвилину · звіти перевіряє адміністратор</p>';
+  drawList();
+  var q = $('#q');
+  q.addEventListener('input', function () { SHOWN = 12; drawList(); });
+  $('#sf').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var v = q.value.trim();
+    if (/t\.me\//i.test(v)) return findLink(v);
+    var hit = filtered();
+    if (hit.length === 1) card(hit[0].id);
+  });
+  var map = new RouteMap($('#map'), 'all'); map.watchUser();
+  map.onObj = function (k) { toast(LEADER >= T[k] ? LV[k].name + ' · від ' + T[k] + ' ' + runsW(T[k]) : (k === 7 ? 'Таємний рівень' : 'Відкриється, щойно хтось добіжить: ' + T[k] + ' ' + runsW(T[k]))); };
+  // лічильники біля зупинок
+  s.byLevel.forEach(function (n, k) {
+    if (!n) return;
+    var o = k ? G.objs[LV[k].k] : { x: 40, y: 206, w: 116, h: 100 }, low = o.y > 220, bx = o.x + o.w - 8, by = low ? o.y + o.h - 16 : o.y + Math.max(14, o.h * 0.3);
+    var g = svgEl('g', { 'class': 'cnt' + (n ? '' : ' zero'), transform: 'translate(' + bx + ' ' + by + ')', role: 'button', 'aria-label': LV[k].name + ': ' + n }, map.marks);
+    var w = 34 + String(n).length * 11;
+    svgEl('rect', { x: -w / 2, y: -16, width: w, height: 32, rx: 16 }, g);
+    svgEl('text', {}, g).textContent = '👤' + n;
+    g.addEventListener('click', function () {
+      FILTER = FILTER === k ? null : k; SHOWN = 999;
+      [].forEach.call(map.marks.querySelectorAll('.cnt'), function (e, i) { e.classList.toggle('sel', FILTER === i); });
+      drawList(); $('#listcard').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+  });
+  // троє лідерів — Рорі з медалями; решта — кружечки на дорозі (по одному на кількість пробіжок)
+  var runners = LIST.filter(function (p) { return p.runs > 0; });
+  var top = runners.slice(0, 3), rest = runners.slice(3);
+  var dots = svgEl('g', { 'class': 'dots' }, map.marks);
+  var groups = {};
+  rest.forEach(function (p) { var k = Math.min(31, p.runs); (groups[k] = groups[k] || []).push(p); });
+  Object.keys(groups).forEach(function (k) {
+    var ppl = groups[k], pt = map.pt(map.distAtRuns(+k)), one = ppl.length === 1;
+    var g = svgEl('g', { 'class': 'dot', transform: 'translate(' + pt.x + ' ' + (pt.y + 15) + ')', role: 'button', 'aria-label': (one ? ppl[0].name : ppl.length + ' учасників') + ', ' + k + ' ' + runsW(+k) }, dots);
+    if (!one) svgEl('circle', { r: 15, cx: 4, cy: -3, 'class': 'stack' }, g);
+    var c = svgEl('circle', { r: 15, 'class': 'face' }, g);
+    c.style.fill = one ? dotColor(ppl[0].id) : '#ffffff';
+    var t = svgEl('text', {}, g); t.textContent = one ? initials(ppl[0].name) : ppl.length;
+    if (!one) t.setAttribute('class', 'n');
+    g.addEventListener('click', function () { one ? card(ppl[0].id) : groupSheet(+k, ppl); });
+  });
+  var MED = ['#ffd120', '#d9dcf0', '#e9a46a'];
+  var actors = top.map(function (p, i) { return new Rori(map, p.name + ' · ' + p.runs, String(i + 1), -100 - i * 30, MED[i]); });
+  if (!actors.length) { var r0 = new Rori(map, 'Старт 1 грудня', '1'); r0.place(map.dist[0]); }
+  actors.slice().reverse().forEach(function (a) { map.actors.appendChild(a.g); });
+  actors.forEach(function (a, i) { a.g.addEventListener('click', function () { card(top[i].id); }); a.g.style.cursor = 'pointer'; });
+  var lead = top[0] ? top[0].runs : 0;
+  map.light(0); for (var i = 1; i <= 7; i++) map.reveal(i, false);
+  actors.forEach(function (a, i) { a.dx = 0; a.place(map.dist[0], -i * 10); });
+  requestAnimationFrame(function () { map.center(87); });
+  if (!actors.length) return;
+  // однакова кількість пробіжок у лідерів: розводимо по горизонталі
+  top.forEach(function (p, i) {
+    var same = top.filter(function (q) { return q.runs === p.runs; }), j = same.indexOf(p);
+    actors[i].dx = (j - (same.length - 1) / 2) * 30;
+  });
+  var shown = 0;
+  function onMove(a) {
+    if (a !== actors[0]) return;
+    var r = map.runsAtDist(a.d); map.light(r); map.follow(a.x);
+    while (shown < 7 && r >= T[shown + 1] - 1e-6) { shown++; map.reveal(shown, true); }
+  }
+  setTimeout(function () {
+    Promise.all(actors.map(function (a, i) {
+      var target = map.distAtRuns(Math.min(31, top[i].runs));
+      return wait(i * 250).then(function () { return turnOut(a); }).then(function () { return runTo(a, target, 2.4, onMove); }).then(function () { return turnIn(a); });
+    })).then(function () { map.light(lead); for (var j = 1; j <= 7; j++) map.reveal(j, lead >= T[j]); dots.classList.add('on'); map.center(actors[0].x, true); });
+  }, 500);
+}
+function initials(name) {
+  var w = String(name).replace(/[.]/g, '').split(/\s+/).filter(Boolean);
+  return ((w[0] || '').charAt(0) + (w[1] || '').charAt(0)).toUpperCase();
+}
+var DOTC = ['#7c6cf2', '#29b3a1', '#ef6a8a', '#3b8ff0', '#f08a3b', '#9b5de5', '#43aa5b', '#d1497e'];
+function dotColor(id) { return DOTC[Math.abs(+id || 0) % DOTC.length]; }
+function groupSheet(runs, ppl) {
+  openSheet('<h2 style="font-size:18px;margin:4px 0 2px">' + runs + ' ' + runsW(runs) + '</h2><div style="color:var(--mute);font-size:13.5px;margin-bottom:8px">' + ppl.length + ' ' + plural(ppl.length, 'учасник', 'учасники', 'учасників') + ' у цій точці маршруту</div><div class="rows">' +
+    ppl.map(function (p) { return '<button class="row" type="button" data-id="' + p.id + '"><span class="pl">' + p.place + '</span><span class="nm"><b>' + esc(p.name) + '</b><small>' + fkm(p.km) + ' км</small></span><span class="rn">' + p.runs + '</span></button>'; }).join('') + '</div>');
+  [].forEach.call(document.querySelectorAll('#pane .row'), function (b) { b.onclick = function () { card(b.getAttribute('data-id')); }; });
+}
+function filtered() {
+  var q = ($('#q') ? $('#q').value : '').trim().toLowerCase();
+  if (/t\.me\//.test(q)) q = '';
+  return LIST.filter(function (p) { return (FILTER === null || lvl(p.runs) === FILTER) && (!q || p.name.toLowerCase().indexOf(q) >= 0 || String(p.id) === q); });
+}
+function drawList() {
+  var f = $('#filters');
+  f.innerHTML = FILTER === null ? '' : '<button class="fchip" type="button" id="unf">' + esc(LV[FILTER].name) + ' ×</button>';
+  if ($('#unf')) $('#unf').onclick = function () { FILTER = null; [].forEach.call(document.querySelectorAll('.cnt'), function (e) { e.classList.remove('sel'); }); drawList(); };
+  var list = filtered(), show = list.slice(0, SHOWN);
+  $('#rows').innerHTML = show.length ? show.map(function (p) {
+    var k = lvl(p.runs), m = p.runs && p.place <= 3 ? ' m' + p.place : '';
+    return '<button class="row" type="button" data-id="' + p.id + '"><span class="pl' + m + '">' + (p.runs ? p.place : '—') + '</span>' +
+      '<span class="nm"><b>' + esc(p.name) + '</b><small>' + esc(k ? LV[k].short : 'Дім') + ' · ' + fkm(p.km) + ' км</small><span class="bar"><i style="width:' + Math.min(100, p.runs / 31 * 100) + '%"></i></span></span>' +
+      '<span class="rn">' + p.runs + '<small>' + runsW(p.runs) + '</small></span></button>';
+  }).join('') + (list.length > show.length ? '<button class="btn more" type="button" id="more">Показати всіх (' + list.length + ')</button>' : '')
+    : '<div class="empty">Нікого не знайдено</div>';
+  [].forEach.call(document.querySelectorAll('#rows .row'), function (b) { b.onclick = function () { card(b.getAttribute('data-id')); }; });
+  if ($('#more')) $('#more').onclick = function () { SHOWN = 9999; drawList(); };
+}
+function cardHead(p) {
+  var k = lvl(p.runs);
+  return '<h2 style="margin:4px 0 2px;font-size:19px">' + esc(p.name) + '</h2><div style="color:var(--mute);font-size:13.5px;margin-bottom:12px">' + (p.runs ? p.place + '-е місце · ' : '') + esc(k ? LV[k].name : 'біля дому') + '</div>' +
+    '<div class="stats" style="margin-bottom:12px"><div class="stat"><b>' + p.runs + '</b><span>' + runsW(p.runs) + '</span></div><div class="stat"><b>' + fkm(p.km) + '</b><span>км</span></div><div class="stat"><b>' + (p.reports ? p.reports.length : '—') + '</b><span>звітів</span></div></div>';
+}
+function card(id) {
+  var p = LIST.filter(function (x) { return String(x.id) === String(id); })[0];
+  if (!p) return;
+  openSheet(cardHead(p) + '<div class="empty">Завантажую звіти…</div>');
+  call('dashCard', +id).then(function (c) {
+    if (!c) return openSheet(cardHead(p) + '<div class="empty">Учасника не знайдено</div>');
+    openSheet(cardHead(c) + '<h3 style="font-size:15px;margin:4px 0">Звіти</h3>' + (c.reports.length ? c.reports.map(repRow).join('') : '<div class="empty">Звітів немає</div>'));
+  }).catch(function () { openSheet(cardHead(p) + '<div class="empty">Не вдалося завантажити звіти. Спробуй ще раз.</div>'); });
+}
+function findLink(v) {
+  openSheet('<div class="empty">Шукаю звіт…</div>');
+  call('dashFind', v).then(function (r) {
+    if (!r.ok) return openSheet('<h2 style="font-size:18px;margin:4px 0 8px">Звіт не знайдено</h2><p style="color:var(--ink2)">' + esc(r.why) + '</p>');
+    openSheet('<h2 style="font-size:18px;margin:4px 0 2px">Звіт #' + esc(r.rep.id) + '</h2><div style="color:var(--mute);font-size:13.5px;margin-bottom:8px">' + (r.who ? esc(r.who.name) + ' · ' + r.who.runs + ' ' + runsW(r.who.runs) : '') + '</div>' +
+      repRow(r.rep) + (r.rep.reason ? '<p style="color:var(--ink2);font-size:13.5px">Причина: ' + esc(r.rep.reason) + '</p>' : '') +
+      (r.who ? '<button class="btn y" type="button" id="allr" style="width:100%;margin-top:8px">Усі звіти учасника</button>' : ''));
+    if (r.who && $('#allr')) $('#allr').onclick = function () { card(r.who.id); };
+  }).catch(function () { openSheet('<div class="empty">Не вдалося перевірити посилання</div>'); });
+}
+
+/* ======================= АДМІН ======================= */
+var TAB = 'regs';
+function renderAdmin() {
+  var a = Z.admin;
+  var tabs = [['regs', 'Заявки', a.regs.length], ['reps', 'Звіти', a.reps.filter(function (r) { return !r.done; }).length], ['mods', 'Модерація', a.mods.length], ['blocks', 'Блоки', a.blocks.length], ['log', 'Журнал', a.log.length], ['set', 'Налаштування', (a.settings || []).length]];
+  $('#app').innerHTML = header('Адмін-панель', 'Запали зиму · ' + Z.all.participants + ' учасників', '<a class="pill" href="' + esc(Z.url) + '?v=all">🏁 Гонка</a>') +
+    '<div class="kpis"><div class="kpi"><b>' + a.regs.length + '</b><span>заявок чекає</span></div><div class="kpi"><b>' + a.reps.filter(function (r) { return !r.done && r.status === 'потрібна перевірка'; }).length + '</b><span>звітів на перевірці</span></div>' +
+    '<div class="kpi"><b>' + a.mods.length + '</b><span>у модерації</span></div><div class="kpi"><b>' + a.unfinished + '</b><span>незавершених реєстрацій</span></div></div>' +
+    '<nav class="tabs" role="tablist">' + tabs.map(function (t) { return '<button class="tab' + (TAB === t[0] ? ' on' : '') + '" role="tab" data-t="' + t[0] + '">' + t[1] + '<i>' + t[2] + '</i></button>'; }).join('') + '</nav>' +
+    '<div id="tabbody">' + tabBody(a) + '</div>';
+  [].forEach.call(document.querySelectorAll('.tab'), function (b) { b.onclick = function () { TAB = b.getAttribute('data-t'); renderAdmin(); }; });
+  [].forEach.call(document.querySelectorAll('[data-act]'), function (b) { b.onclick = function () { act(b); }; });
+}
+function when(unix) { if (!unix) return ''; var d = new Date(unix * 1000); return ('0' + d.getDate()).slice(-2) + '.' + ('0' + (d.getMonth() + 1)).slice(-2) + ' ' + ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
+function tabBody(a) {
+  var none = function (t) { return '<div class="card empty">' + t + '</div>'; };
+  if (TAB === 'regs') return a.regs.length ? a.regs.map(function (r) {
+    return '<div class="item"><div class="h"><div><b>' + esc(r.fio) + '</b><div class="meta">Заявка №' + r.id + ' · ' + esc(r.at) + '<br>Телефон: <a href="tel:+' + esc(r.phone.replace(/\D/g, '')) + '">+' + esc(r.phone.replace(/\D/g, '')) + '</a> · <a href="tg://user?id=' + esc(r.tg) + '">профіль</a></div>' + (r.note ? '<div class="meta" style="color:var(--warn)">⚠️ ' + esc(r.note) + '</div>' : '') + '</div></div>' +
+      '<div class="acts"><button class="btn ok sm" data-act="reg_ok" data-id="' + esc(r.tg) + '">✅ Працівник</button><button class="btn sm" data-act="reg_no" data-id="' + esc(r.tg) + '">⛔ Не працівник</button><button class="btn bad sm" data-act="reg_blk" data-id="' + esc(r.tg) + '" data-confirm="Заблокувати ' + esc(r.fio) + '? Повторна реєстрація буде закрита.">🚫 Блок</button></div></div>';
+  }).join('') : none('Нових заявок немає');
+  if (TAB === 'reps') {
+    var pend = a.reps.filter(function (r) { return !r.done; }), done = a.reps.filter(function (r) { return r.done; });
+    var card = function (r) {
+      var s = stOf(r.status), noKm = r.km === null || r.km === '';
+      var head = '<div class="item"><div class="h"><div><b>' + esc(r.fio) + '</b><div class="meta">#' + r.id + ' · ' + dd(r.date) + ' · ' + (noKm ? 'км не вказано' : fkm(r.km) + ' км') + ' · опубліковано ' + when(r.posted) + '</div></div><span class="tag ' + s.c + '">' + s.t + '</span></div>' +
+        '<div class="meta" style="margin-top:6px">' + esc(r.reason) + '</div>' + (r.link ? '<div style="margin-top:6px"><a href="' + esc(r.link) + '" target="_blank" rel="noopener">Відкрити повідомлення ↗</a></div>' : '');
+      if (r.done) return head + '<div class="meta" style="margin-top:6px;color:var(--ink2)">Вирішено: ' + esc(r.dec) + '</div><div class="acts">' +
+        (r.status !== 'зараховано' ? '<button class="btn sm" data-act="rep_ok" data-val="force" data-id="' + r.id + '" data-confirm="Змінити рішення по звіту #' + r.id + ' на «зараховано»? Учасник побачить нове рішення в групі.">↺ Змінити на ✅</button>' : '') +
+        (r.status === 'зараховано' ? '<button class="btn sm" data-act="rep_no" data-val="force" data-id="' + r.id + '" data-confirm="Змінити рішення по звіту #' + r.id + ' на «не зараховано»? Учасник побачить нове рішення в групі.">↺ Змінити на ⛔</button>' : '') + '</div></div>';
+      return head + (noKm ? '<div class="kmrow"><input inputmode="decimal" placeholder="км" id="km' + r.id + '" aria-label="Дистанція, км"><button class="btn y sm" data-act="rep_km" data-id="' + r.id + '">Зберегти км</button></div>' : '') +
+        '<div class="acts"><button class="btn ok sm" data-act="rep_ok" data-id="' + r.id + '">✅ ' + (r.status === 'зараховано' ? 'Підтвердити' : 'Зарахувати') + '</button><button class="btn bad sm" data-act="rep_no" data-id="' + r.id + '" data-confirm="Скасувати зарахування звіту #' + r.id + '?">⛔ Скасувати</button></div></div>';
+    };
+    return (pend.length ? pend.map(card).join('') : none('Звітів на перевірці немає')) +
+      (done.length ? '<h2 style="font-size:15px;margin:18px 2px 10px;color:var(--ink2)">Нещодавно вирішені</h2>' + done.map(card).join('') : '');
+  }
+  if (TAB === 'mods') return a.mods.length ? a.mods.map(function (m) {
+    return '<div class="item"><div class="h"><div><b>' + esc(m.nick || m.name || ('id' + m.tg)) + '</b><div class="meta">' + when(m.at) + ' · ' + esc(m.why) + '</div></div></div><div class="txt">' + esc(m.text) + '</div>' +
+      '<div class="acts"><button class="btn ok sm" data-act="mod_ok" data-id="' + m.id + '">✅ Опублікувати</button><button class="btn bad sm" data-act="mod_no" data-id="' + m.id + '" data-confirm="Відхилити й заблокувати автора в чаті?">⛔ Відхилити</button></div></div>';
+  }).join('') : none('Черга модерації порожня');
+  if (TAB === 'blocks') return a.blocks.length ? a.blocks.map(function (b) {
+    return '<div class="item"><div class="h"><div><b>' + esc(b.nick || b.name || ('id' + b.tg)) + '</b><div class="meta">' + esc(b.at) + ' · ' + esc(b.why) + '</div></div></div><div class="acts"><button class="btn sm" data-act="unblock" data-id="' + esc(b.tg) + '" data-confirm="Зняти обмеження в чаті?">Розблокувати</button></div></div>';
+  }).join('') : none('Заблокованих немає');
+  if (TAB === 'set') return setBody(a.settings || []);
+  return '<div class="card">' + (a.log.length ? a.log.map(function (l) { return '<div class="log"><span class="' + (l.lvl === 'error' ? 'e' : 'w') + '">' + esc(l.ev) + '</span> · ' + esc(l.at) + (l.tg ? ' · id ' + esc(l.tg) : '') + '<br>' + esc(l.d) + '</div>'; }).join('') : '<div class="empty">Попереджень і помилок немає</div>') + '</div>';
+}
+var SET_INFO = {
+  DASHBOARD_URL: ['Адреса веб-застосунку', 'Посилання /exec з розгортання. Змінювати лише після нового розгортання з новою адресою.', 'Змінити адресу дашборда? Старі посилання перестануть працювати.'],
+  REG_OPEN: ['Відкриття реєстрації', 'Дата РРРР-ММ-ДД. Порожньо — реєстрація відкрита.'],
+  REG_CLOSE: ['Закриття реєстрації', 'Дата РРРР-ММ-ДД. Порожньо — реєстрація не закривається.'],
+  ADMIN_IDS: ['Адміністратори', 'Telegram ID через кому. Ці люди отримують заявки й мають доступ до /admin.', 'Змінити список адміністраторів?'],
+  CONSENT_TEXT: ['Текст згоди', 'Показується на сторінці реєстрації біля галочки згоди.'],
+  FAST_REPLIES: ['Швидкі відповіді', 'так або ні.'],
+  GROUP_URL: ['Посилання на групу', 'https://t.me/… — кнопка «Перейти до групи» після підтвердження й у дашбордах.']
+};
+function setBody(list) {
+  if (!list.length) return '<div class="card empty">На листі «Налаштування» немає ключів</div>';
+  return list.map(function (x) {
+    var inf = SET_INFO[x.k] || [x.k, ''], long = x.k === 'CONSENT_TEXT' || x.v.length > 60;
+    var field = x.k === 'FAST_REPLIES'
+      ? '<select class="sin" data-set="' + esc(x.k) + '"><option' + (x.v === 'так' ? ' selected' : '') + '>так</option><option' + (x.v !== 'так' ? ' selected' : '') + '>ні</option></select>'
+      : long ? '<textarea class="sin" rows="4" data-set="' + esc(x.k) + '">' + esc(x.v) + '</textarea>'
+      : '<input class="sin" data-set="' + esc(x.k) + '" value="' + esc(x.v) + '" autocomplete="off" spellcheck="false">';
+    return '<div class="item"><div class="h"><div><b>' + esc(inf[0]) + '</b><div class="meta"><code>' + esc(x.k) + '</code>' + (inf[1] || x.note ? ' · ' + esc(inf[1] || x.note) : '') + '</div></div></div>' +
+      '<div style="margin-top:10px">' + field + '</div><div class="acts"><button class="btn y sm" data-act="set" data-id="' + esc(x.k) + '"' + (inf[2] ? ' data-confirm="' + esc(inf[2]) + '"' : '') + '>Зберегти</button></div></div>';
+  }).join('') + '<p class="foot">Зміни діють одразу, без нового розгортання. Токен бота й ID чатів зберігаються окремо, у властивостях скрипта, і тут не показуються.</p>';
+}
+function act(b) {
+  var kind = b.getAttribute('data-act'), id = b.getAttribute('data-id'), val = b.getAttribute('data-val') || '';
+  if (kind === 'rep_km') { val = ($('#km' + id) || {}).value || ''; if (!val) return toast('Вкажи дистанцію'); }
+  if (kind === 'set') { var inp = document.querySelector('[data-set="' + id + '"]'); val = inp ? inp.value : ''; }
+  var q = b.getAttribute('data-confirm');
+  if (q && !b._ok) {
+    openSheet('<h2 style="font-size:18px;margin:4px 0 8px">Підтвердити дію</h2><p style="color:var(--ink2)">' + esc(q) + '</p><div class="acts" style="display:flex;gap:8px;margin-top:14px"><button class="btn bad" type="button" id="cfy" style="flex:1">Так</button><button class="btn" type="button" id="cfn" style="flex:1">Ні</button></div>');
+    $('#cfy').onclick = function () { closeSheet(); b._ok = true; act(b); b._ok = false; };
+    $('#cfn').onclick = closeSheet;
+    return;
+  }
+  var bs = b.closest('.item').querySelectorAll('button'); [].forEach.call(bs, function (x) { x.disabled = true; });
+  call('adminAct', Z.token, kind, id, val).then(function (r) {
+    toast(r.msg || (r.ok ? 'Готово' : 'Помилка'));
+    if (r.admin) { Z.admin = r.admin; if (r.all) Z.all = r.all; renderAdmin(); }
+    else [].forEach.call(bs, function (x) { x.disabled = false; });
+  }).catch(function (e) { toast('Не вдалося: ' + (e && e.message || 'помилка мережі')); [].forEach.call(bs, function (x) { x.disabled = false; }); });
+}
+
+/* ======================= СТАРТ ======================= */
+function render() {
+  try {
+    if (Z.mode === 'me' && Z.me) renderMe();
+    else if (Z.mode === 'admin' && Z.admin) renderAdmin();
+    else { Z.mode = 'all'; renderAll(); regNote(); }
+  } catch (e) {
+    $('#app').innerHTML = '<div class="card empty">Не вдалося показати дашборд. Онови сторінку.</div>';
+    if (window.console) console.error(e);
+  }
+  drawNav();
+}
+/** Перемикач розділів у Mini App: мій маршрут / гонка / адмін. */
+function drawNav() {
+  var n = $('#mnav');
+  if (!Z.miniapp) { n.hidden = true; return; }
+  var tabs = [];
+  if (Z.me) tabs.push(['me', 'Мій маршрут']);
+  tabs.push(['all', 'Гонка']);
+  if (Z.admin) tabs.push(['admin', 'Адмін']);
+  n.hidden = tabs.length < 2;
+  n.innerHTML = tabs.map(function (t) { return '<button type="button" class="' + (Z.mode === t[0] ? 'on' : '') + '" data-m="' + t[0] + '">' + t[1] + '</button>'; }).join('');
+  [].forEach.call(n.querySelectorAll('button'), function (b) {
+    b.onclick = function () {
+      var m = b.getAttribute('data-m');
+      if (m === Z.mode) return;
+      Play.skip = true; closeSheet(); FILTER = null; SHOWN = 12;
+      setTimeout(function () { Play.skip = false; Z.mode = m; render(); window.scrollTo(0, 0); if (TG && TG.HapticFeedback) TG.HapticFeedback.selectionChanged(); }, 30);
+    };
+  });
+}
+function regNote() {
+  if (!Z.miniapp || Z.reg === 'active' || !Z.reg) return;
+  var t = Z.reg === 'pending' ? 'Твоя заявка чекає підтвердження адміністратора. Після цього тут з\'явиться твій маршрут.'
+    : Z.reg === 'off' ? 'Доступ до челенджу призупинено. Напиши адміністратору.'
+    : Z.reg === 'anon' ? 'Відкрий дашборд через бота в Telegram, щоб побачити свій маршрут.'
+    : 'Ти ще не в челенджі. Напиши боту /start, щоб зареєструватися.';
+  $('#app').insertAdjacentHTML('afterbegin', '<div class="card" style="background:#3a2f7a;border-color:rgba(255,209,32,.35)">💡 ' + esc(t) + '</div>');
+}
+/** Посилання t.me у Mini App відкриваємо всередині Telegram. */
+document.addEventListener('click', function (e) {
+  var a = e.target.closest && e.target.closest('a[href]');
+  if (!a || !TG || !Z.miniapp) return;
+  var h = a.getAttribute('href');
+  if (/^https:\/\/t\.me\//.test(h)) { e.preventDefault(); TG.openTelegramLink(h); }
+  else if (/^https?:/.test(h)) { e.preventDefault(); TG.openLink(h); }
+});
+function boot() {
+  if (TG) { try { TG.ready(); TG.expand(); TG.setHeaderColor('#2a2672'); TG.setBackgroundColor('#16153a'); } catch (e) {} }
+  $('#app').innerHTML = '<div class="card empty" style="margin-top:30vh">Запалюємо лампочки…</div>';
+  api('boot').then(function (d) {
+    for (var k in d) Z[k] = d[k];
+    LEADER = (Z.all && Z.all.list && Z.all.list[0]) ? Z.all.list[0][2] : 0;
+    var q = (location.search.match(/[?&]view=(\w+)/) || [])[1], st = Z.user && Z.user.start;
+    var want = q || (st === 'race' ? 'all' : st === 'admin' ? 'admin' : st === 'me' ? 'me' : '');
+    if (want === 'me' && Z.me) Z.mode = 'me';
+    else if (want === 'admin' && Z.admin) Z.mode = 'admin';
+    else if (want === 'all') Z.mode = 'all';
+    render();
+  }).catch(function (e) {
+    $('#app').innerHTML = '<div class="card empty" style="margin-top:30vh">Не вдалося завантажити дані. Перевір інтернет і відкрий ще раз.<br><small>' + esc(e && e.message || '') + '</small></div>';
+  });
+}
+if (window.MINIAPP && !window.ZIMA) boot(); else render();
+})();
+</script>
+</body>
+</html>
