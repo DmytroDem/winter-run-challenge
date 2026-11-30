@@ -510,12 +510,17 @@ Cine.video = function (name, title) {
     $('#vx').onclick = close;
   });
 };
+/** Челендж уже почався? Дата з сервера, а не з годинника телефона. */
+Cine.started = function () { return !Z.start || !Z.today || Z.today >= Z.start; };
+/** Інтро: з 1.12 автоматично один раз кожному, хто вперше відкриває дашборд (мій маршрут або гонку). */
 Cine.intro = function (force) {
-  var k = 'zz_intro_v1', seen = false;
+  if (force) return Cine.video('intro', 'Запали зиму · інтро');
+  if (Cine._ip) return Cine._ip;
+  var k = 'zz_intro_v2', seen = false;
   try { seen = !!localStorage.getItem(k); } catch (e) {}
-  if (!force && (seen || reduced)) return Promise.resolve();
+  if (seen || reduced || !Cine.started()) return Promise.resolve();
   try { localStorage.setItem(k, '1'); } catch (e) {}
-  return Cine.video('intro', 'Запали зиму · інтро');
+  return (Cine._ip = Cine.video('intro', 'Запали зиму · інтро'));
 };
 
 /* ======================= СПІЛЬНІ ШМАТКИ ======================= */
@@ -592,6 +597,7 @@ function renderMe() {
   $('#skip').onclick = function () { Play.skip = true; };
   $('#replay').onclick = function () { play(0, runs, false); };
   $('#intro').onclick = function () { if (!playing) Cine.intro(true); };
+  $('#intro').hidden = !Cine.started();
   Cine.intro().then(function () {
     if (runs > from) setTimeout(function () { play(from, runs, true); }, 700);
     else if (me.seen === null || me.seen === undefined) call('dashSeen', Z.token, runs).catch(function () {});
@@ -896,7 +902,7 @@ function render() {
   try {
     if (Z.mode === 'me' && Z.me) renderMe();
     else if (Z.mode === 'admin' && Z.admin) renderAdmin();
-    else { Z.mode = 'all'; renderAll(); regNote(); }
+    else { Z.mode = 'all'; renderAll(); regNote(); Cine.intro(); }
   } catch (e) {
     $('#app').innerHTML = '<div class="card empty">Не вдалося показати дашборд. Онови сторінку.</div>';
     if (window.console) console.error(e);
