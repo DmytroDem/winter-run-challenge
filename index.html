@@ -13,6 +13,13 @@
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
+#vid{position:fixed;inset:0;z-index:70;background:rgba(10,9,32,.94);display:flex;align-items:center;justify-content:center;padding:12px}
+#vid .vbox{width:100%;max-width:760px}
+#vid .vh{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px}
+#vid .vh b{font-size:16px}
+#vid .vw{position:relative;border-radius:16px;overflow:hidden;background:#000;aspect-ratio:16/9;box-shadow:0 10px 40px rgba(0,0,0,.5)}
+#vid video{width:100%;height:100%;display:block;object-fit:contain;background:#000}
+#vid .vplay{position:absolute;left:50%;top:50%;width:76px;height:76px;margin:-38px 0 0 -38px;border-radius:50%;background:#ffd120;color:#2a1d00;font-size:30px;line-height:76px;text-align:center;padding-left:6px;box-shadow:0 0 0 8px rgba(255,209,32,.3),0 8px 24px rgba(0,0,0,.4)}
 .mnav{position:sticky;top:0;z-index:25;display:flex;gap:6px;justify-content:center;padding:8px 12px;background:rgba(22,21,58,.94);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
 .mnav button{flex:1;max-width:180px;min-height:40px;border-radius:12px;background:var(--card);border:1px solid var(--line);font-weight:700;font-size:14px}
 .mnav button.on{background:var(--yel);color:#2a1d00;border-color:transparent}
@@ -250,6 +257,7 @@ textarea.sin{resize:vertical}
 </script>
 </div>
 
+<div id="vid" hidden></div>
 <nav class="mnav" id="mnav" hidden></nav>
 <div class="wrap" id="app"></div>
 <div class="sheet" id="sheet" hidden><div class="pane" id="pane"></div></div>
@@ -486,6 +494,30 @@ var Cine = {
   }
 };
 
+/** Відео-сцени. Інтро показуємо один раз при першому відкритті «Мого маршруту»; потім — кнопкою «🎬 Інтро». */
+var CINE_BASE = window.MINIAPP || window.BANNER ? 'cine/' : 'https://dmytrodem.github.io/winter-run-challenge/cine/';
+Cine.video = function (name, title) {
+  var box = $('#vid');
+  box.innerHTML = '<div class="vbox"><div class="vh"><b>' + esc(title) + '</b><button type="button" class="btn sm" id="vx">Пропустити ⏭</button></div>' +
+    '<div class="vw"><video id="vv" playsinline preload="auto" poster="' + CINE_BASE + name + '.jpg" src="' + CINE_BASE + name + '.mp4"></video>' +
+    '<button type="button" class="vplay" id="vp" aria-label="Дивитися">▶</button></div></div>';
+  box.hidden = false;
+  var v = $('#vv'), pb = $('#vp');
+  return new Promise(function (done) {
+    var fin = false, close = function () { if (fin) return; fin = true; try { v.pause(); } catch (e) {} box.hidden = true; box.innerHTML = ''; done(); };
+    var go = function () { pb.hidden = true; v.controls = true; var pr = v.play(); if (pr && pr.catch) pr.catch(function () { pb.hidden = false; }); };
+    pb.onclick = go; v.onended = function () { setTimeout(close, 400); }; v.onerror = close;
+    $('#vx').onclick = close;
+  });
+};
+Cine.intro = function (force) {
+  var k = 'zz_intro_v1', seen = false;
+  try { seen = !!localStorage.getItem(k); } catch (e) {}
+  if (!force && (seen || reduced)) return Promise.resolve();
+  try { localStorage.setItem(k, '1'); } catch (e) {}
+  return Cine.video('intro', 'Запали зиму · інтро');
+};
+
 /* ======================= СПІЛЬНІ ШМАТКИ ======================= */
 function header(title, sub, right) {
   if (Z.miniapp && right && right.indexOf('?v=all') >= 0) right = '';
@@ -529,7 +561,7 @@ function renderMe() {
     '<div class="stats"><div class="stat"><b>' + runs + '</b><span>' + runsW(runs) + '</span></div><div class="stat"><b>' + fkm(me.km) + '</b><span>км</span></div><div class="stat"><b>' + (runs ? me.place : '—') + '</b><span>місце з ' + all.participants + '</span></div></div>' +
     '<div class="next"><div class="lbl"><span>' + esc(n.txt) + '</span><span class="num">' + n.pct + '%</span></div><div class="bar"><i id="nbar"></i></div></div></section>' +
     '<section class="mapcard"><div class="maphead"><h2>Маршрут Рорі</h2><small>гортай карту пальцем</small></div><div class="mapwrap" id="map"></div>' +
-    '<div class="mapctl"><button class="btn y sm" id="replay" type="button">▶ Повторити маршрут</button><button class="btn sm" id="skip" type="button" hidden>⏭ Пропустити</button></div></section>' +
+    '<div class="mapctl"><button class="btn y sm" id="replay" type="button">▶ Повторити маршрут</button><button class="btn sm" id="skip" type="button" hidden>⏭ Пропустити</button><button class="btn sm" id="intro" type="button">🎬 Інтро</button></div></section>' +
     '<section class="card"><h2>Розряди <small>' + Math.min(k, 7) + ' з 7</small></h2><div class="ranks">' + ranksHtml(runs) + '</div></section>' +
     '<section class="card"><h2>Мої звіти <small>' + me.reports.length + '</small></h2>' + (me.reports.length ? me.reports.map(repRow).join('') : '<div class="empty">Звітів ще немає. Пробіжка від 2 км + скриншот у групі = лампочка.</div>') + '</section>' +
     '<p class="foot">' + (Z.miniapp ? 'Дані оновлюються після кожного звіту.' : 'Посилання особисте, не пересилай його. Нове: /newlink у боті.') + (Z.group ? ' · <a href="' + esc(Z.group) + '">Група</a>' : '') + '</p>';
@@ -559,8 +591,11 @@ function renderMe() {
   }
   $('#skip').onclick = function () { Play.skip = true; };
   $('#replay').onclick = function () { play(0, runs, false); };
-  if (runs > from) setTimeout(function () { play(from, runs, true); }, 700);
-  else if (me.seen === null || me.seen === undefined) call('dashSeen', Z.token, runs).catch(function () {});
+  $('#intro').onclick = function () { if (!playing) Cine.intro(true); };
+  Cine.intro().then(function () {
+    if (runs > from) setTimeout(function () { play(from, runs, true); }, 700);
+    else if (me.seen === null || me.seen === undefined) call('dashSeen', Z.token, runs).catch(function () {});
+  });
 }
 function ranksHtml(runs) {
   var h = '';
