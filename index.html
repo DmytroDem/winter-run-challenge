@@ -25,6 +25,9 @@
 .dnew .aud{display:flex;gap:14px;flex-wrap:wrap;margin-bottom:8px}.dnew #dq{width:100%;box-sizing:border-box;margin-bottom:6px;border-radius:10px;border:1px solid var(--line);background:var(--card2);color:inherit;font:inherit;padding:8px 10px}
 .dnew .plist{max-height:220px;overflow:auto;display:flex;flex-direction:column;gap:4px;margin-bottom:6px}.dnew .plist label{display:flex;gap:8px;align-items:center}
 .dnew textarea{margin:8px 0}
+.later{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 8px}.later input[type=datetime-local]{border-radius:10px;border:1px solid var(--line);background:var(--card2);color:inherit;font:inherit;padding:7px 9px;color-scheme:dark}
+.dh{font-size:15px;margin:14px 2px 8px;color:var(--ink2)}.sched .stext{margin:6px 0;white-space:pre-wrap;word-wrap:break-word;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.sdone{margin:0 2px 6px}.sdone summary{cursor:pointer;margin-bottom:4px}
 #vid{position:fixed;inset:0;z-index:70;background:rgba(10,9,32,.94);display:flex;align-items:center;justify-content:center;padding:12px}
 #vid .vbox{width:100%;max-width:760px}
 #vid .vh{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px}
@@ -805,7 +808,7 @@ function findLink(v) {
 }
 
 /* ======================= АДМІН ======================= */
-var TAB = 'regs', DLG = null, DLGT = null, COMP = false, PICK = {}, PQ = '';
+var TAB = 'regs', DLG = null, DLGT = null, COMP = false, PICK = {}, PQ = '', LATER = false, LAT = '';
 function renderAdmin() {
   var a = Z.admin;
   var unread = (a.dlg || []).reduce(function (n, t) { return n + (t.unread || 0); }, 0);
@@ -927,13 +930,27 @@ function dlgBody(a) {
         return '<label><input type="checkbox" data-pick="' + esc(p.tg) + '"' + (PICK[p.tg] ? ' checked' : '') + '> ' + esc(p.name) + ' <span class="meta">№' + esc(p.id) + '</span></label>';
       }).join('') + '</div><div class="meta" id="pcount">Вибрано: ' + Object.keys(PICK).length + '</div>' : '') +
     '<textarea id="btext" rows="4" maxlength="3500" placeholder="Текст повідомлення…" aria-label="Текст повідомлення"></textarea>' +
-    '<div class="acts"><button class="btn y" id="bsend" type="button">Надіслати</button><button class="btn" id="bcancel" type="button">Скасувати</button></div>' +
+    '<div class="later"><label><input type="checkbox" id="blater"' + (LATER ? ' checked' : '') + '> ⏰ Відкласти відправку</label>' +
+    (LATER ? '<input type="datetime-local" id="bat" value="' + esc(LAT || defLater()) + '" aria-label="Дата й час відправки"><span class="meta">за київським часом</span>' : '') + '</div>' +
+    '<div class="acts"><button class="btn y" id="bsend" type="button">' + (LATER ? 'Запланувати' : 'Надіслати') + '</button><button class="btn" id="bcancel" type="button">Скасувати</button></div>' +
     '<div class="meta">Учасник отримає повідомлення від бота з позначкою «від організаторів» і зможе відповісти прямо в чаті з ботом, відповідь з\u02bcявиться тут.</div></div>';
-  return (COMP ? comp : '<div class="acts" style="margin-bottom:10px"><button class="btn y" id="dnew" type="button">✉️ Написати / розсилка</button></div>') +
+  var sc = a.sched || { pend: [], done: [] };
+  var schedHtml = !sc.pend.length ? '' : '<h3 class="dh">⏰ Заплановані</h3>' + sc.pend.map(function (x) {
+    return '<div class="item sched"><div class="meta"><b>' + hm(x.at + ':00') + '</b> · ' + esc(x.to) + ' · від ' + esc(x.by) + '</div><div class="stext">' + esc(x.text) + '</div>' +
+      '<div class="acts"><button class="btn bad sm" data-act="msg_unsched" data-id="' + esc(x.id) + '" data-confirm="Скасувати заплановане повідомлення на ' + hm(x.at + ':00') + '?">✖ Скасувати</button></div></div>';
+  }).join('') + (sc.done.length ? '<details class="sdone"><summary class="meta">Нещодавно виконані (' + sc.done.length + ')</summary>' + sc.done.map(function (x) {
+    return '<div class="meta">' + hm(x.at + ':00') + ' · ' + esc(x.to) + ' · ' + esc(x.st) + (x.res ? ' — ' + esc(x.res) : '') + '</div>';
+  }).join('') + '</details>' : '') + '<h3 class="dh">💬 Діалоги</h3>';
+  return (COMP ? comp : '<div class="acts" style="margin-bottom:10px"><button class="btn y" id="dnew" type="button">✉️ Написати / розсилка</button></div>') + schedHtml +
     (thr.length ? thr.map(function (t) {
       return '<button type="button" class="item dli" data-tg="' + esc(t.tg) + '"><span class="dn"><b>' + esc(t.name) + '</b>' + (t.unread ? '<i class="ubadge">' + t.unread + '</i>' : '') + '<span class="meta">' + hm(t.at) + '</span></span>' +
         '<span class="meta dl">' + (t.dir === 'out' ? '↪ ' : '') + esc(t.last) + '</span></button>';
     }).join('') : '<div class="card empty">Поки що немає діалогів. Учасники можуть написати боту, а ти — першим через «Написати».</div>');
+}
+function defLater() {
+  var d = new Date(Date.now() + 3600000); d.setMinutes(0, 0, 0);
+  var p = function (n) { return ('0' + n).slice(-2); };
+  return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + 'T' + p(d.getHours()) + ':00';
 }
 function confirmThen(q, fn) {
   openSheet('<h2 style="font-size:18px;margin:4px 0 8px">Підтвердити</h2><p style="color:var(--ink2)">' + esc(q) + '</p><div class="acts" style="display:flex;gap:8px;margin-top:14px"><button class="btn y" id="cfy" type="button">Так</button><button class="btn" id="cfn" type="button">Ні</button></div>');
@@ -963,7 +980,9 @@ function wireDlg() {
     }).catch(function (e) { b.disabled = false; toast('Не вдалося: ' + (e && e.message || 'помилка мережі')); });
   };
   if ($('#dnew')) $('#dnew').onclick = function () { COMP = 'pick'; PICK = {}; PQ = ''; renderAdmin(); };
-  if ($('#bcancel')) $('#bcancel').onclick = function () { COMP = false; renderAdmin(); };
+  if ($('#bcancel')) $('#bcancel').onclick = function () { COMP = false; LATER = false; LAT = ''; renderAdmin(); };
+  if ($('#blater')) $('#blater').onchange = function () { var keep = $('#btext').value; LATER = this.checked; renderAdmin(); $('#btext').value = keep; };
+  if ($('#bat')) $('#bat').onchange = function () { LAT = this.value; };
   [].forEach.call(document.querySelectorAll('input[name=aud]'), function (r) { r.onchange = function () { var keep = $('#btext').value; COMP = r.value; renderAdmin(); $('#btext').value = keep; }; });
   if ($('#dq')) $('#dq').oninput = function () { var keep = $('#btext').value, pos = this.selectionStart; PQ = this.value; renderAdmin(); $('#btext').value = keep; var q = $('#dq'); q.focus(); try { q.setSelectionRange(pos, pos); } catch (e) {} };
   [].forEach.call(document.querySelectorAll('[data-pick]'), function (c) { c.onchange = function () { var k = c.getAttribute('data-pick'); if (c.checked) PICK[k] = 1; else delete PICK[k]; $('#pcount').textContent = 'Вибрано: ' + Object.keys(PICK).length; }; });
@@ -971,6 +990,19 @@ function wireDlg() {
     var b = this, txt = $('#btext').value.trim(), all = COMP === 'all', ids = Object.keys(PICK);
     if (!txt) return toast('Напиши текст');
     if (!all && !ids.length) return toast('Вибери хоча б одного учасника');
+    if (LATER) {
+      var at = ($('#bat') || {}).value || '';
+      if (!at) return toast('Вкажи дату й час');
+      var nice = at.slice(8, 10) + '.' + at.slice(5, 7) + ' о ' + at.slice(11, 16);
+      return confirmThen('Запланувати повідомлення ' + (all ? 'всім учасникам' : ids.length === 1 ? 'одній людині' : 'вибраним (' + ids.length + ')') + ' на ' + nice + '?', function () {
+        b.disabled = true;
+        call('adminAct', Z.token, 'msg_sched', 'x', JSON.stringify({ to: all ? 'all' : 'ids', ids: ids, text: txt, at: at.replace('T', ' ') })).then(function (r) {
+          toast(r.msg || (r.ok ? 'Заплановано' : 'Помилка'));
+          if (r.admin) Z.admin = r.admin;
+          if (r.ok) { COMP = false; PICK = {}; LATER = false; LAT = ''; renderAdmin(); } else { b.disabled = false; }
+        }).catch(function (e) { b.disabled = false; toast('Не вдалося: ' + (e && e.message || 'помилка мережі')); });
+      });
+    }
     var go = function () {
       b.disabled = true;
       var single = !all && ids.length === 1;
