@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script src="https://telegram.org/js/telegram-web-app.js"></script><script>(function(){var T=window.Telegram&&Telegram.WebApp;try{window.BOOTP=fetch("https://script.google.com/macros/s/AKfycbxKG3Rez2hAaDNXYexhMqSRcpkszhpNAiXGi7R9awCvJ0m8uyRyiHyfQ8ULMy5ugj0G/exec",{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({api:"boot",args:[],initData:T?T.initData:""})}).then(function(r){return r.json()}).then(function(j){if(!j.ok)throw new Error(j.error||"помилка сервера");return j.result})}catch(e){}})();</script>
 <title>Запали зиму</title>
 <style>
 :root{
@@ -183,6 +183,49 @@ textarea.sin{resize:vertical}
 </style>
 </head>
 <body>
+<div id="loader" aria-label="Завантаження">
+<style>
+#loader{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:linear-gradient(180deg,#2a2672,#16153a);transition:opacity .45s}
+#loader.gone{opacity:0;pointer-events:none}
+#ld-track{position:relative;width:300px;height:150px}
+#ld-wire{position:absolute;left:0;top:0;width:300px;height:60px;overflow:visible}
+.ld-b{position:absolute;width:14px;height:20px;margin-left:-7px;border-radius:50% 50% 45% 45%;background:#4a4690;box-shadow:inset 0 -3px 0 rgba(0,0,0,.25);transition:background .25s,box-shadow .25s}
+.ld-b:before{content:"";position:absolute;left:3px;top:-5px;width:8px;height:6px;border-radius:2px;background:#8c88c8}
+.ld-b.on{background:#ffd120;box-shadow:0 0 10px 3px rgba(255,209,32,.75),0 0 26px 6px rgba(255,209,32,.35)}
+#ld-rori{position:absolute;bottom:0;left:0;width:96px;height:88px;background-repeat:no-repeat;background-size:480px 352px;will-change:transform}
+#ld-road{position:absolute;left:-10px;right:-10px;bottom:4px;height:10px;border-radius:6px;background:#3d3a86}
+#ld-txt{color:#c9c6f2;font:600 16px/1.3 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;letter-spacing:.2px}
+</style>
+<div id="ld-track"><svg id="ld-wire" viewBox="0 0 300 60"><path d="M0 8 Q150 58 300 8" fill="none" stroke="#8c88c8" stroke-width="2"/></svg><div id="ld-road"></div><div id="ld-rori"></div></div>
+<div id="ld-txt">Запалюємо лампочки…</div>
+<script>
+(function () {
+  var N = 11, W = 300, tr = document.getElementById('ld-track'), r = document.getElementById('ld-rori'), bs = [];
+  r.style.backgroundImage = 'url(rori.webp?v=d1862e4d)';
+  for (var i = 0; i < N; i++) {
+    var x = 14 + i * (W - 28) / (N - 1), t = x / W, y = (1 - t) * (1 - t) * 8 + 2 * (1 - t) * t * 58 + t * t * 8;
+    var b = document.createElement('i'); b.className = 'ld-b'; b.style.left = x + 'px'; b.style.top = (y + 4) + 'px';
+    tr.appendChild(b); bs.push({ el: b, x: x });
+  }
+  var t0 = performance.now(), DUR = 2600, stop = false, done = false;
+  function fr(k) { r.style.backgroundPosition = (-(k % 5) * 96) + 'px ' + (-Math.floor(k / 5) * 88) + 'px'; }
+  function tick(now) {
+    if (done) return;
+    var p = ((now - t0) % (DUR + 500)) / DUR;
+    if (stop) p = Math.max(p, 1);
+    var cx = -30 + Math.min(p, 1) * (W + 10);
+    r.style.transform = 'translateX(' + (cx - 48) + 'px)';
+    bs.forEach(function (b) { b.el.classList.toggle('on', stop || b.x < cx + 10); });
+    if (p > 1) { if (stop) { fr(19); done = true; return; } fr(19); }
+    else fr(Math.floor(now / 75) % 8);
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+  window.LOADER_STOP = function () { stop = true; };
+})();
+</script>
+</div>
+
 <nav class="mnav" id="mnav" hidden></nav>
 <div class="wrap" id="app"></div>
 <div class="sheet" id="sheet" hidden><div class="pane" id="pane"></div></div>
@@ -736,6 +779,13 @@ function render() {
     if (window.console) console.error(e);
   }
   drawNav();
+  hideLoader();
+}
+function hideLoader() {
+  var l = $('#loader');
+  if (!l) return;
+  if (window.LOADER_STOP) window.LOADER_STOP(); // доганяє і запалює решту лампочок
+  setTimeout(function () { l.classList.add('gone'); setTimeout(function () { if (l.parentNode) l.parentNode.removeChild(l); }, 450); }, 350);
 }
 /** Перемикач розділів у Mini App: мій маршрут / гонка / адмін. */
 function drawNav() {
@@ -774,8 +824,8 @@ document.addEventListener('click', function (e) {
 });
 function boot() {
   if (TG) { try { TG.ready(); TG.expand(); TG.setHeaderColor('#2a2672'); TG.setBackgroundColor('#16153a'); } catch (e) {} }
-  $('#app').innerHTML = '<div class="card empty" style="margin-top:30vh">Запалюємо лампочки…</div>';
-  api('boot').then(function (d) {
+  if (!$('#loader')) $('#app').innerHTML = '<div class="card empty" style="margin-top:30vh">Запалюємо лампочки…</div>';
+  (window.BOOTP || api('boot')).then(function (d) {
     for (var k in d) Z[k] = d[k];
     LEADER = (Z.all && Z.all.list && Z.all.list[0]) ? Z.all.list[0][2] : 0;
     var q = (location.search.match(/[?&]view=(\w+)/) || [])[1], st = Z.user && Z.user.start;
@@ -785,6 +835,7 @@ function boot() {
     else if (want === 'all') Z.mode = 'all';
     render();
   }).catch(function (e) {
+    hideLoader();
     $('#app').innerHTML = '<div class="card empty" style="margin-top:30vh">Не вдалося завантажити дані. Перевір інтернет і відкрий ще раз.<br><small>' + esc(e && e.message || '') + '</small></div>';
   });
 }
