@@ -22,6 +22,26 @@ a{color:var(--yel2)}
 button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 .wrap{max-width:760px;margin:0 auto;padding:max(12px,env(safe-area-inset-top)) 16px calc(28px + env(safe-area-inset-bottom))}
 .num{font-variant-numeric:tabular-nums}
+
+/* банер-заголовок (демо) */
+.bn{position:relative;overflow:hidden;border-radius:20px;height:150px;margin:4px 0 14px;background:#5240b0;color:#141414;box-shadow:0 6px 22px rgba(0,0,0,.3)}
+.bn .yl{position:absolute;left:-64%;top:-42%;width:112%;height:184%;border-radius:50%;background:radial-gradient(circle at 62% 50%,#fff3a6 0,#ffe45a 38%,#ffd120 70%);box-shadow:0 0 0 14px rgba(255,240,150,.45)}
+.bn .gr{position:absolute;left:0;top:0;bottom:0;width:22px;background:#9fd84a;display:flex;flex-direction:column;justify-content:space-between;align-items:center;padding:12px 0}
+.bn .gr b{writing-mode:vertical-rl;transform:rotate(180deg);color:#fff;font-weight:700;font-size:7.5px;line-height:1;letter-spacing:.3px;text-align:center}
+.bn .gr i{width:9px;height:9px;border-radius:50%;background:#ffd120}
+.bn .in{position:relative;padding:11px 12px 0 36px}
+.bn .kick{font-weight:500;font-size:11.5px;line-height:1.15;text-transform:uppercase;letter-spacing:.2px}
+.bn h1{display:inline-block;margin:7px 0 0;padding:8px 14px 7px;background:#fff;border-radius:999px;font-family:"Rounds Black",Montserrat,sans-serif;font-weight:900;font-size:clamp(20px,6.2vw,28px);line-height:1;white-space:nowrap;box-shadow:0 3px 10px rgba(80,60,0,.18)}
+.bn .slog{position:relative;display:inline-block;margin:10px 0 0 6px;padding:7px 14px;border:2px solid #fff;border-radius:22px;font-weight:700;font-size:11px;line-height:1.15;text-transform:uppercase}
+.bn .bot{position:absolute;left:36px;right:12px;bottom:10px;display:flex;align-items:center;justify-content:space-between;gap:6px}
+.bn .when{display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.88);border-radius:999px;padding:6px 12px;font-weight:500;font-size:10.5px;line-height:1.15;text-transform:uppercase}
+.bn .when s{width:1px;align-self:stretch;background:#141414;opacity:.5}
+.bn .upd{position:absolute;right:10px;top:10px;color:#fff;font-size:10px;font-weight:500;background:rgba(30,20,90,.55);border-radius:999px;padding:5px 9px;white-space:nowrap}
+.bn .sh{position:absolute;right:4px;top:40px;width:118px;height:106px;background:url(grid.webp) center/contain no-repeat}
+.bn .net{position:absolute;inset:0;background-image:linear-gradient(rgba(170,150,255,.35) 1px,transparent 1px),linear-gradient(90deg,rgba(170,150,255,.35) 1px,transparent 1px);background-size:15px 9px}
+.bn .dot{position:absolute;border-radius:50%;background:#fff;opacity:.85}
+.sec{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 2px 12px}
+.sec h2{font-size:18px;margin:0}
 /* header */
 .top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:4px 0 14px}
 .brand{display:flex;align-items:center;gap:10px;min-width:0}
@@ -34,18 +54,18 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px;margin:0 0 14px}
 .card h2{font-size:16px;margin:0 0 10px;display:flex;align-items:center;justify-content:space-between;gap:8px}
 .card h2 small{font-weight:500;color:var(--mute);font-size:13px}
-.hero{display:grid;grid-template-columns:auto 1fr;gap:12px 14px;align-items:center}
-.face{width:64px;height:64px;border-radius:50%;background:#3b3790;overflow:hidden;position:relative;border:2px solid rgba(255,255,255,.15)}
-.face svg{position:absolute;left:-14px;top:-6px;width:92px;height:84px}
-.hero .who b{display:block;font-size:18px;line-height:1.2}
-.hero .who span{color:var(--mute);font-size:13.5px}
-.stats{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.stat{background:var(--card2);border-radius:14px;padding:10px 10px 9px}
-.stat b{display:block;font-size:24px;line-height:1.1;font-variant-numeric:tabular-nums}
-.stat span{color:var(--mute);font-size:12.5px}
+.hero{display:grid;grid-template-columns:auto 1fr;gap:9px 10px;align-items:center;padding:12px}
+.face{width:44px;height:44px;border-radius:50%;background:#3b3790;overflow:hidden;position:relative;border:2px solid rgba(255,255,255,.15)}
+.face svg{position:absolute;left:-10px;top:-4px;width:64px;height:58px}
+.hero .who b{display:block;font-size:16px;line-height:1.2}
+.hero .who span{color:var(--mute);font-size:12px;line-height:1.25;display:block}
+.stats{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.stat{background:var(--card2);border-radius:12px;padding:6px 9px;display:flex;align-items:baseline;gap:5px;flex-wrap:wrap}
+.stat b{display:block;font-size:18px;line-height:1.1;font-variant-numeric:tabular-nums}
+.stat span{color:var(--mute);font-size:11.5px}
 .next{grid-column:1/-1}
-.next .lbl{display:flex;justify-content:space-between;font-size:13.5px;color:var(--ink2);margin-bottom:6px;gap:8px}
-.bar{height:10px;border-radius:99px;background:rgba(255,255,255,.1);overflow:hidden}
+.next .lbl{display:flex;justify-content:space-between;font-size:12.5px;color:var(--ink2);margin-bottom:5px;gap:8px}
+.bar{height:8px;border-radius:99px;background:rgba(255,255,255,.1);overflow:hidden}
 .bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#ffb800,var(--yel2));width:0;transition:width .8s ease}
 .kpis{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:14px}
 .kpi{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:12px 14px}
@@ -85,6 +105,9 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 .chip .m{fill:var(--yel);stroke:#2b1f78;stroke-width:2.5}
 .dots{opacity:0;transition:opacity .6s}.dots.on{opacity:1}
 .dot{cursor:pointer}.dot .face{stroke:#fff;stroke-width:3}.dot .stack{fill:#cfcaf7;stroke:#2b1f78;stroke-width:2.5}.dot circle.face{filter:drop-shadow(0 1.5px 1.5px rgba(30,20,80,.35))}
+.mearr text{fill:#2a1d00;font:800 15px Montserrat,system-ui,sans-serif;pointer-events:none}
+.mearr .bob{animation:bob 1.1s ease-in-out infinite}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
 .dot text{fill:#fff;font:800 13px system-ui;text-anchor:middle;dominant-baseline:central;pointer-events:none}.dot text.n{fill:#2b1f78;font-size:15px}
 /* buttons */
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:42px;padding:0 16px;border-radius:14px;background:var(--card2);border:1px solid var(--line);font-weight:650;font-size:14px}
@@ -181,7 +204,7 @@ textarea.sin{resize:vertical}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
-</head>
+<style>@font-face{font-family:Montserrat;font-weight:500;font-display:swap;src:url(fonts/mont-500.woff2?v=1) format("woff2")}@font-face{font-family:Montserrat;font-weight:600 900;font-display:swap;src:url(fonts/mont-700.woff2?v=1) format("woff2")}@font-face{font-family:"Rounds Black";font-weight:900;font-display:swap;src:url(fonts/rounds.woff2?v=1) format("woff2")}html,body,button,input,select,textarea{font-family:Montserrat,system-ui,sans-serif!important}#ld-txt{font-family:Montserrat,sans-serif!important}</style><script>window.BANNER=true</script></head>
 <body>
 <div id="loader" aria-label="Завантаження">
 <style>
@@ -402,6 +425,20 @@ function Rori(map, label, medal, chipY, medalColor) {
 }
 Rori.prototype.frame = function (i) { this.sp.setAttribute('viewBox', (i % 5 * 384) + ' ' + (Math.floor(i / 5) * 352) + ' 384 352'); };
 Rori.prototype.place = function (d, dx) { this.d = d; var p = this.map.pt(d); this.x = p.x + (dx || 0); this.g.setAttribute('transform', 'translate(' + this.x + ' ' + p.y + ')'); };
+/** Рорі з натовпу: менший, без підпису; спрайт підключено через <use>, щоб не дублювати картинку. */
+function Runner(map, sc) {
+  this.map = map; this.sc = sc || .7; this.dy = 0;
+  if (!map.rimg) { var defs = svgEl('defs', {}, map.svg); svgEl('image', { id: 'rimg', href: img('rori'), width: 1920, height: 1408 }, defs); map.rimg = true; }
+  var g = this.g = svgEl('g', { 'class': 'actor crowd' }, map.actors);
+  this.in = svgEl('g', { transform: 'scale(' + this.sc + ')' }, g);
+  svgEl('ellipse', { cy: 1, rx: 17, ry: 3.2, fill: '#2b1f60', opacity: '.25' }, this.in);
+  svgEl('rect', { x: -22, y: -78, width: 44, height: 80, fill: '#000', 'fill-opacity': 0 }, this.in);
+  this.sp = svgEl('svg', { x: -48, y: -84, width: 96, height: 88, viewBox: '0 0 384 352', overflow: 'hidden' }, this.in);
+  svgEl('use', { href: '#rimg' }, this.sp);
+  this.d = 0; this.frame(19);
+}
+Runner.prototype.frame = Rori.prototype.frame;
+Runner.prototype.place = function (d, dx) { this.d = d; var p = this.map.pt(d); this.x = p.x + (dx || 0); this.g.setAttribute('transform', 'translate(' + this.x + ' ' + (p.y + this.dy) + ')'); };
 
 /* ---- анімація: кадри як у референсі (біг 0–7, розворот 8→19) ---- */
 var RUN_MS = 70, TURN_MS = 60, TURN = 11 * TURN_MS;
@@ -451,7 +488,18 @@ var Cine = {
 /* ======================= СПІЛЬНІ ШМАТКИ ======================= */
 function header(title, sub, right) {
   if (Z.miniapp && right && right.indexOf('?v=all') >= 0) right = '';
+  if (window.BANNER && title !== 'Адмін-панель') return banner() + '<div class="sec"><h2>' + esc(title.replace(' «Запали зиму»', '')) + '</h2>' + (right || '') + '</div>';
   return '<header class="top"><div class="brand"><div class="bulb" aria-hidden="true"></div><div><h1>' + esc(title) + '</h1><small>' + esc(sub) + '</small></div></div>' + (right || '') + '</header>';
+}
+/** Банер у стилі анонсу: плашка, назва шрифтом Rounds, чіпи, кругла емблема з Рорі. */
+function banner() {
+  var d = new Date(), p = function (n) { return ('0' + n).slice(-2); };
+  var upd = p(d.getDate()) + '.' + p(d.getMonth() + 1) + ', ' + p(d.getHours()) + ':' + p(d.getMinutes());
+  var dots = [[70, 12, 4], [88, 30, 3], [62, 78, 3], [94, 62, 5], [78, 92, 3], [56, 20, 2]].map(function (q) { return '<i class="dot" style="left:' + q[0] + '%;top:' + q[1] + '%;width:' + q[2] + 'px;height:' + q[2] + 'px"></i>'; }).join('');
+  return '<section class="bn" aria-label="Зимовий біговий челендж «Запали зиму»"><i class="net"></i><i class="sh"></i>' + dots + '<i class="yl"></i>' +
+    '<div class="gr"><b>АВРОРА<br>СПОРТ</b><i></i><b>АВРОРА<br>СПОРТ</b></div>' +
+    '<div class="in"><div class="kick">Зимовий біговий<br>челендж</div><h1>«Запали зиму»</h1></div>' +
+    '<div class="bot"><span class="when"><span>01.12.2026 –<br>28.02.2027</span><s></s><span>Вся мережа</span></span></div><span class="upd">оновлено ' + upd + '</span></section>';
 }
 function period() { return 'Бігаємо з Авророю · 01.12 – 28.02'; }
 function repRow(r) {
@@ -550,9 +598,9 @@ function renderAll() {
   LIST = s.list.map(function (r) { return { id: r[0], name: r[1], runs: r[2], km: r[3], place: r[4] }; });
   var back = Z.mode === 'admin' ? '' : '';
   $('#app').innerHTML = header('Гонка «Запали зиму»', period(), Z.group ? '<a class="pill" href="' + esc(Z.group) + '">👥 Група</a>' : back) +
+    '<section class="mapcard"><div class="maphead">' + (window.BANNER ? '' : '<h2>Гонка</h2>') + '<small>Кожен Рорі — учасник, з медалями — топ-3 · тапни на Рорі або обʼєкт</small></div><div class="mapwrap" id="map"></div></section>' +
     '<div class="kpis"><div class="kpi"><b>' + fnum(s.participants) + '</b><span>учасників</span></div><div class="kpi"><b>' + fnum(s.runs) + '</b><span>' + runsW(s.runs) + ' зараховано</span></div>' +
     '<div class="kpi"><b>' + fkm(s.km) + '</b><span>км разом</span></div><div class="kpi"><b>' + fnum(s.today) + '</b><span>' + runsW(s.today) + ' сьогодні</span></div></div>' +
-    '<section class="mapcard"><div class="maphead"><h2>Гонка</h2><small>Рорі — топ-3 · кружечки — інші учасники · тапни, щоб побачити хто</small></div><div class="mapwrap" id="map"></div></section>' +
     '<section class="card" id="listcard"><h2>Учасники <small>' + s.active + ' на маршруті</small></h2>' +
     '<form class="search" id="sf" autocomplete="off"><input id="q" type="search" inputmode="search" placeholder="Прізвище або посилання" aria-label="Пошук: прізвище або посилання на повідомлення зі звітом"><button class="btn y" type="submit" aria-label="Знайти" style="padding:0 14px">🔎</button></form>' +
     '<div class="filters" id="filters"></div><div class="rows" id="rows"></div></section>' +
@@ -583,27 +631,47 @@ function renderAll() {
       drawList(); $('#listcard').scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
   });
-  // троє лідерів — Рорі з медалями; решта — кружечки на дорозі (по одному на кількість пробіжок)
+  // ефект марафону: усі учасники — Рорі на дорозі; троє лідерів більші й з медалями
   var runners = LIST.filter(function (p) { return p.runs > 0; });
-  var top = runners.slice(0, 3), rest = runners.slice(3);
-  var dots = svgEl('g', { 'class': 'dots' }, map.marks);
+  var top = runners.slice(0, 3), rest = LIST.filter(function (p) { return top.indexOf(p) < 0; });
   var groups = {};
   rest.forEach(function (p) { var k = Math.min(31, p.runs); (groups[k] = groups[k] || []).push(p); });
+  var crowd = [];
   Object.keys(groups).forEach(function (k) {
-    var ppl = groups[k], pt = map.pt(map.distAtRuns(+k)), one = ppl.length === 1;
-    var g = svgEl('g', { 'class': 'dot', transform: 'translate(' + pt.x + ' ' + (pt.y + 15) + ')', role: 'button', 'aria-label': (one ? ppl[0].name : ppl.length + ' учасників') + ', ' + k + ' ' + runsW(+k) }, dots);
-    if (!one) svgEl('circle', { r: 15, cx: 4, cy: -3, 'class': 'stack' }, g);
-    var c = svgEl('circle', { r: 15, 'class': 'face' }, g);
-    c.style.fill = one ? dotColor(ppl[0].id) : '#ffffff';
-    var t = svgEl('text', {}, g); t.textContent = one ? initials(ppl[0].name) : ppl.length;
-    if (!one) t.setAttribute('class', 'n');
-    g.addEventListener('click', function () { one ? card(ppl[0].id) : groupSheet(+k, ppl); });
+    var ppl = groups[k];
+    ppl.forEach(function (p, j) {
+      var col = j % 6, row = Math.floor(j / 6), n = Math.min(6, ppl.length);
+      var r = new Runner(map, .62); r.p = p; r.k = +k;
+      r.dx = (col - (n - 1) / 2) * 17 - row * 9; r.dy = (row % 2 ? 7 : -3) + (col % 2) * 3;
+      r.g.setAttribute('role', 'button'); r.g.setAttribute('aria-label', p.name + ', ' + p.runs + ' ' + runsW(p.runs));
+      r.g.style.cursor = 'pointer'; r.g.addEventListener('click', function () { card(p.id); });
+      crowd.push(r);
+    });
   });
+  // ті, хто ближче до глядача (нижче на дорозі), — поверх інших
+  crowd.slice().sort(function (a, b) { return a.dy - b.dy; }).forEach(function (r) { map.actors.appendChild(r.g); });
+  crowd.forEach(function (r) { r.place(map.dist[0], r.dx); });
+  var dots = { classList: { add: function () {} } };
   var MED = ['#ffd120', '#d9dcf0', '#e9a46a'];
   var actors = top.map(function (p, i) { return new Rori(map, p.name + ' · ' + p.runs, String(i + 1), -100 - i * 30, MED[i]); });
   if (!actors.length) { var r0 = new Rori(map, 'Старт 1 грудня', '1'); r0.place(map.dist[0]); }
   actors.slice().reverse().forEach(function (a) { map.actors.appendChild(a.g); });
   actors.forEach(function (a, i) { a.g.addEventListener('click', function () { card(top[i].id); }); a.g.style.cursor = 'pointer'; });
+  // свій Рорі: стрілочка «Ти» над ним і поверх усіх
+  var myId = Z.me && Z.me.id, mine = null, myTop = -1;
+  if (myId != null) {
+    top.forEach(function (p, i) { if (String(p.id) === String(myId)) { mine = actors[i]; myTop = i; } });
+    if (!mine) crowd.forEach(function (r) { if (String(r.p.id) === String(myId)) mine = r; });
+  }
+  if (mine) {
+    var ay = myTop >= 0 ? -134 - myTop * 30 : -66;
+    var ag = svgEl('g', { 'class': 'mearr', transform: 'translate(0 ' + ay + ')' }, mine.g);
+    var ab = svgEl('g', { 'class': 'bob' }, ag);
+    svgEl('rect', { x: -22, y: -34, width: 44, height: 26, rx: 13, fill: '#ffd120', stroke: '#2a1d00', 'stroke-width': 2 }, ab);
+    var at = svgEl('text', { y: -21, 'text-anchor': 'middle', 'dominant-baseline': 'central' }, ab); at.textContent = 'Ти';
+    svgEl('path', { d: 'M-9 -9 L9 -9 L0 3 Z', fill: '#ffd120', stroke: '#2a1d00', 'stroke-width': 2, 'stroke-linejoin': 'round' }, ab);
+    map.actors.appendChild(mine.g);
+  }
   var lead = top[0] ? top[0].runs : 0;
   map.light(0); for (var i = 1; i <= 7; i++) map.reveal(i, false);
   actors.forEach(function (a, i) { a.dx = 0; a.place(map.dist[0], -i * 10); });
@@ -621,10 +689,14 @@ function renderAll() {
     while (shown < 7 && r >= T[shown + 1] - 1e-6) { shown++; map.reveal(shown, true); }
   }
   setTimeout(function () {
+    crowd.forEach(function (r, i) {
+      if (!r.k) return;
+      wait(150 + (i % 9) * 120).then(function () { return turnOut(r); }).then(function () { return runTo(r, map.distAtRuns(r.k), 2.4); }).then(function () { return turnIn(r); });
+    });
     Promise.all(actors.map(function (a, i) {
       var target = map.distAtRuns(Math.min(31, top[i].runs));
       return wait(i * 250).then(function () { return turnOut(a); }).then(function () { return runTo(a, target, 2.4, onMove); }).then(function () { return turnIn(a); });
-    })).then(function () { map.light(lead); for (var j = 1; j <= 7; j++) map.reveal(j, lead >= T[j]); dots.classList.add('on'); map.center(actors[0].x, true); });
+    })).then(function () { map.light(lead); for (var j = 1; j <= 7; j++) map.reveal(j, lead >= T[j]); dots.classList.add('on'); map.center((mine || actors[0]).x, true); });
   }, 500);
 }
 function initials(name) {
