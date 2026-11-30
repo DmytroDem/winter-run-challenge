@@ -69,6 +69,7 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 .bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#ffb800,var(--yel2));width:0;transition:width .8s ease}
 .kpis{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:14px}
 .kpi{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:12px 14px}
+button.kpi{display:block;width:100%;font:inherit;color:inherit}
 .kpi b{display:block;font-size:26px;line-height:1.1;font-variant-numeric:tabular-nums}
 .kpi span{color:var(--mute);font-size:13px}
 @media(min-width:620px){.kpis{grid-template-columns:repeat(4,1fr)}}
@@ -759,13 +760,14 @@ function findLink(v) {
 var TAB = 'regs';
 function renderAdmin() {
   var a = Z.admin;
-  var tabs = [['regs', 'Заявки', a.regs.length], ['reps', 'Звіти', a.reps.filter(function (r) { return !r.done; }).length], ['mods', 'Модерація', a.mods.length], ['blocks', 'Блоки', a.blocks.length], ['log', 'Журнал', a.log.length], ['set', 'Налаштування', (a.settings || []).length]];
+  var tabs = [['regs', 'Заявки', a.regs.length], ['unf', 'Незавершені', a.unfinished], ['reps', 'Звіти', a.reps.filter(function (r) { return !r.done; }).length], ['mods', 'Модерація', a.mods.length], ['blocks', 'Блоки', a.blocks.length], ['log', 'Журнал', a.log.length], ['set', 'Налаштування', (a.settings || []).length]];
   $('#app').innerHTML = header('Адмін-панель', 'Запали зиму · ' + Z.all.participants + ' учасників', '<a class="pill" href="' + esc(Z.url) + '?v=all">🏁 Гонка</a>') +
     '<div class="kpis"><div class="kpi"><b>' + a.regs.length + '</b><span>заявок чекає</span></div><div class="kpi"><b>' + a.reps.filter(function (r) { return !r.done && r.status === 'потрібна перевірка'; }).length + '</b><span>звітів на перевірці</span></div>' +
-    '<div class="kpi"><b>' + a.mods.length + '</b><span>у модерації</span></div><div class="kpi"><b>' + a.unfinished + '</b><span>незавершених реєстрацій</span></div></div>' +
+    '<div class="kpi"><b>' + a.mods.length + '</b><span>у модерації</span></div><button type="button" class="kpi" id="kunf" style="text-align:left"><b>' + a.unfinished + '</b><span>незавершених реєстрацій ›</span></button></div>' +
     '<nav class="tabs" role="tablist">' + tabs.map(function (t) { return '<button class="tab' + (TAB === t[0] ? ' on' : '') + '" role="tab" data-t="' + t[0] + '">' + t[1] + '<i>' + t[2] + '</i></button>'; }).join('') + '</nav>' +
     '<div id="tabbody">' + tabBody(a) + '</div>';
   [].forEach.call(document.querySelectorAll('.tab'), function (b) { b.onclick = function () { TAB = b.getAttribute('data-t'); renderAdmin(); }; });
+  if ($('#kunf')) $('#kunf').onclick = function () { TAB = 'unf'; renderAdmin(); };
   [].forEach.call(document.querySelectorAll('[data-act]'), function (b) { b.onclick = function () { act(b); }; });
 }
 function when(unix) { if (!unix) return ''; var d = new Date(unix * 1000); return ('0' + d.getDate()).slice(-2) + '.' + ('0' + (d.getMonth() + 1)).slice(-2) + ' ' + ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
@@ -789,6 +791,20 @@ function tabBody(a) {
     };
     return (pend.length ? pend.map(card).join('') : none('Звітів на перевірці немає')) +
       (done.length ? '<h2 style="font-size:15px;margin:18px 2px 10px;color:var(--ink2)">Нещодавно вирішені</h2>' + done.map(card).join('') : '');
+  }
+  if (TAB === 'unf') {
+    var ul = a.unf || [];
+    if (!ul.length) return none('Незавершених реєстрацій немає');
+    return '<div class="item"><div class="meta">Ці люди натиснули /start, але не подали заявку. «Нагадати» надсилає нову кнопку продовжити з того кроку, де вони зупинились. «Скасувати» прибирає запис зі статистики, людина зможе почати знову через /start.</div>' +
+      '<div class="acts"><button class="btn y sm" data-act="unf_all" data-id="all" data-confirm="Надіслати нагадування всім (' + ul.length + ')? Кому вже нагадували менше доби тому, пропущу.">🔔 Нагадати всім</button></div></div>' +
+      ul.map(function (u) {
+        var who = u.name || ('id' + u.tg);
+        return '<div class="item"><div class="h"><div><b>' + esc(who) + '</b><div class="meta">' + (u.user ? esc(u.user) + ' · ' : '') + (u.reg ? '№' + esc(u.reg) + ' · ' : '') + 'з ' + esc(u.since) +
+          '<br>Зупинився(-лась): ' + esc(u.step) + (u.phone ? '<br>Телефон: <a href="tel:' + esc(u.phone) + '">' + esc(u.phone) + '</a>' : '') +
+          (u.nudged ? '<br>Нагадували: ' + u.nudges + '× · останнє ' + esc(u.nudged) : '') + '</div></div></div>' +
+          '<div class="acts"><button class="btn ok sm" data-act="unf_nudge" data-id="' + esc(u.tg) + '"' + (u.recent ? ' data-confirm="Цій людині вже нагадували менше доби тому. Надіслати ще раз?"' : '') + '>🔔 Нагадати</button>' +
+          '<button class="btn bad sm" data-act="unf_cancel" data-id="' + esc(u.tg) + '" data-confirm="Скасувати незавершену реєстрацію ' + esc(who) + '? Людина отримає повідомлення й зможе почати знову через /start.">✖ Скасувати</button></div></div>';
+      }).join('');
   }
   if (TAB === 'mods') return a.mods.length ? a.mods.map(function (m) {
     return '<div class="item"><div class="h"><div><b>' + esc(m.nick || m.name || ('id' + m.tg)) + '</b><div class="meta">' + when(m.at) + ' · ' + esc(m.why) + '</div></div></div><div class="txt">' + esc(m.text) + '</div>' +
