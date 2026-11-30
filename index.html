@@ -31,6 +31,7 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 .num{font-variant-numeric:tabular-nums}
 
 /* банер-заголовок (демо) */
+.bnimg{height:min(34vw,170px);border-radius:20px;margin:4px 0 14px;background:#ffd84a url(banner.webp?v=1) center/cover no-repeat;box-shadow:0 6px 22px rgba(0,0,0,.3)}
 .bn{position:relative;overflow:hidden;border-radius:20px;height:150px;margin:4px 0 14px;background:#5240b0;color:#141414;box-shadow:0 6px 22px rgba(0,0,0,.3)}
 .bn .yl{position:absolute;left:-64%;top:-42%;width:112%;height:184%;border-radius:50%;background:radial-gradient(circle at 62% 50%,#fff3a6 0,#ffe45a 38%,#ffd120 70%);box-shadow:0 0 0 14px rgba(255,240,150,.45)}
 .bn .gr{position:absolute;left:0;top:0;bottom:0;width:22px;background:#9fd84a;display:flex;flex-direction:column;justify-content:space-between;align-items:center;padding:12px 0}
@@ -212,7 +213,7 @@ textarea.sin{resize:vertical}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
-<style>@font-face{font-family:Montserrat;font-weight:500;font-display:swap;src:url(fonts/mont-500.woff2?v=1) format("woff2")}@font-face{font-family:Montserrat;font-weight:600 900;font-display:swap;src:url(fonts/mont-700.woff2?v=1) format("woff2")}@font-face{font-family:"Rounds Black";font-weight:900;font-display:swap;src:url(fonts/rounds.woff2?v=1) format("woff2")}html,body,button,input,select,textarea{font-family:Montserrat,system-ui,sans-serif!important}#ld-txt{font-family:Montserrat,sans-serif!important}</style><script>window.BANNER=true</script></head>
+<style>@font-face{font-family:Montserrat;font-weight:500;font-display:swap;src:url(fonts/mont-500.woff2?v=1) format("woff2")}@font-face{font-family:Montserrat;font-weight:600 900;font-display:swap;src:url(fonts/mont-700.woff2?v=1) format("woff2")}html,body,button,input,select,textarea{font-family:Montserrat,system-ui,sans-serif!important}#ld-txt{font-family:Montserrat,sans-serif!important}</style><script>window.BANNER=true</script></head>
 <body>
 <div id="loader" aria-label="Завантаження">
 <style>
@@ -531,13 +532,7 @@ function header(title, sub, right) {
 }
 /** Банер у стилі анонсу: плашка, назва шрифтом Rounds, чіпи, кругла емблема з Рорі. */
 function banner() {
-  var d = new Date(), p = function (n) { return ('0' + n).slice(-2); };
-  var upd = p(d.getDate()) + '.' + p(d.getMonth() + 1) + ', ' + p(d.getHours()) + ':' + p(d.getMinutes());
-  var dots = [[70, 12, 4], [88, 30, 3], [62, 78, 3], [94, 62, 5], [78, 92, 3], [56, 20, 2]].map(function (q) { return '<i class="dot" style="left:' + q[0] + '%;top:' + q[1] + '%;width:' + q[2] + 'px;height:' + q[2] + 'px"></i>'; }).join('');
-  return '<section class="bn" aria-label="Зимовий біговий челендж «Запали зиму»"><i class="net"></i><i class="sh"></i>' + dots + '<i class="yl"></i>' +
-    '<div class="gr"><b>АВРОРА<br>СПОРТ</b><i></i><b>АВРОРА<br>СПОРТ</b></div>' +
-    '<div class="in"><div class="kick">Зимовий біговий<br>челендж</div><h1>«Запали зиму»</h1></div>' +
-    '<div class="bot"><span class="when"><span>01.12.2026 –<br>28.02.2027</span><s></s><span>Вся мережа</span></span></div><span class="upd">оновлено ' + upd + '</span></section>';
+  return '<div class="bnimg" role="img" aria-label="Зимовий біговий челендж «Запали зиму» · 01 грудня 2026 – 28 лютого 2027 · вся мережа"></div>';
 }
 function period() { return 'Бігаємо з Авророю · 01.12 – 28.02'; }
 function repRow(r) {
