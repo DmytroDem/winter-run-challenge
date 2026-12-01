@@ -659,11 +659,12 @@ function seq(map, a, from, to, withCine) {
   function step() {
     if (r >= to - 1e-6) return Promise.resolve();
     var k = 1; while (k < 7 && T[k] <= r + 1e-6) k++;
-    var dest = Math.min(to, T[k]);
+    var stop = T[k] > r + 1e-6 ? T[k] : Infinity; // після таємного рівня (31+) зупинок більше немає — біжимо до кінця
+    var dest = Math.min(to, stop);
     return runTo(a, map.distAtRuns(dest), 1, onMove).then(function () {
       r = dest; map.light(r);
       return turnIn(a).then(function () {
-        if (Math.abs(dest - T[k]) < 1e-6) {
+        if (Math.abs(dest - stop) < 1e-6) {
           map.reveal(k, true);
           return (withCine ? Cine.play(k) : wait(500)).then(function () { return wait(450); });
         }
