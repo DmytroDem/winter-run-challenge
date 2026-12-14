@@ -106,6 +106,8 @@ button.kpi{display:block;width:100%;font:inherit;color:inherit}
 .route{height:100%;width:auto;aspect-ratio:2048/427;display:block}
 @media(min-width:760px){.mapcard{margin:0 0 14px;border-radius:var(--r);overflow:hidden;background:var(--card);border:1px solid var(--line);padding-top:12px}}
 .mapctl{display:flex;gap:8px;padding:10px 16px 0;flex-wrap:wrap}
+.reflink{margin-top:10px;padding:12px 14px;border-radius:12px;background:rgba(255,255,255,.07);border:1px dashed rgba(255,209,32,.5);font-weight:700;font-size:15px;word-break:break-all;user-select:all;-webkit-user-select:all}
+.shf{display:flex;gap:8px;margin:4px 0 12px}.shimg{display:grid;place-items:center;min-height:240px;background:rgba(255,255,255,.05);border-radius:16px;padding:10px}.shimg img{max-width:100%;max-height:52vh;border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.4)}.shimg span{color:var(--ink2)}.shbtn{display:flex;gap:10px;margin-top:12px}.shbtn .btn{flex:1;display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
 .hint{color:var(--mute);font-size:12.5px;padding:6px 16px 0}
 .bulb{transition:opacity .35s}
 .bulb.off{opacity:0}
@@ -607,8 +609,9 @@ function renderMe() {
     '<div class="stats"><div class="stat"><b>' + runs + '</b><span>' + runsW(runs) + '</span></div><div class="stat"><b>' + fkm(me.km) + '</b><span>км</span></div><div class="stat"><b>' + (runs ? me.place : '—') + '</b><span>місце з ' + all.participants + '</span></div></div>' +
     '<div class="next"><div class="lbl"><span>' + esc(n.txt) + '</span><span class="num">' + n.pct + '%</span></div><div class="bar"><i id="nbar"></i></div></div></section>' +
     '<section class="mapcard"><div class="maphead"><h2>Маршрут Рорі</h2><small>гортай карту пальцем</small></div><div class="mapwrap" id="map"></div>' +
-    '<div class="mapctl"><button class="btn y sm" id="replay" type="button">▶ Повторити маршрут</button><button class="btn sm" id="skip" type="button" hidden>⏭ Пропустити</button><button class="btn sm" id="intro" type="button">🎬 Інтро</button></div></section>' +
+    '<div class="mapctl"><button class="btn y sm" id="replay" type="button">▶ Повторити маршрут</button><button class="btn sm" id="skip" type="button" hidden>⏭ Пропустити</button><button class="btn sm" id="intro" type="button">🎬 Інтро</button>' + (window.SHARE_CARD ? '<button class="btn sm" id="share" type="button">📸 Поділитися</button>' : '') + '</div></section>' +
     '<section class="card"><h2>Розряди <small>' + Math.min(k, 7) + ' з 7</small></h2><div class="ranks">' + ranksHtml(runs) + '</div></section>' +
+    refHtml(me.ref) +
     '<section class="card"><h2>Мої звіти <small>' + me.reports.length + '</small></h2>' + (me.reports.length ? me.reports.map(repRow).join('') : '<div class="empty">Звітів ще немає. Пробіжка від 2 км + скриншот у групі = лампочка.</div>') + '</section>' +
     '<p class="foot">' + (Z.miniapp ? 'Дані оновлюються після кожного звіту.' : 'Посилання особисте, не пересилай його. Нове: /newlink у боті.') + (Z.group ? ' · <a href="' + esc(Z.group) + '">Група</a>' : '') + '</p>';
   $('#app').innerHTML = html;
@@ -639,10 +642,141 @@ function renderMe() {
   $('#replay').onclick = function () { play(0, runs, false); };
   $('#intro').onclick = function () { if (!playing) Cine.intro(true); };
   $('#intro').hidden = !Cine.started();
+  if ($('#share')) $('#share').onclick = function () { Share.open(); };
+  wireRef(Z.me.ref);
   Cine.intro().then(function () {
     if (runs > from) setTimeout(function () { play(from, runs, true); }, 700);
     else if (me.seen === null || me.seen === undefined) call('dashSeen', Z.token, runs).catch(function () {});
   });
+}
+/* ======================= КАРТКА ДЛЯ ІНСТАГРАМУ (поки лише в демо) ======================= */
+var Share = {
+  fmt: 'story', photo: null, // фото лишається на пристрої, нікуди не надсилається
+  loadImg: function (src) { return new Promise(function (ok) { if (!src) return ok(null); var i = new Image(); i.onload = function () { ok(i); }; i.onerror = function () { ok(null); }; i.src = src; }); },
+  rr: function (c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); },
+  fit: function (c, t, max, size, weight) { do { c.font = weight + ' ' + size + 'px Montserrat, sans-serif'; size -= 2; } while (c.measureText(t).width > max && size > 20); return size + 2; },
+  draw: function (fmt) {
+    var me = Z.me, runs = me.runs, k = lvl(runs), n = nextInfo(runs), all = Z.all || { participants: 0 };
+    var W = 1080, H = fmt === 'story' ? 1920 : 1350, S = fmt === 'story';
+    var cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+    var c = cv.getContext('2d'), self = this;
+    return Promise.all([this.loadImg(img('rori')), this.loadImg(k ? img('o_' + LV[k].k) : img('o_home') || ''), document.fonts ? document.fonts.load('900 60px Montserrat').catch(function () {}) : null]).then(function (r) {
+      var rori = r[0], obj = r[1];
+      // тло: ніч, сяйво, сніг
+      var g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#2c2490'); g.addColorStop(.55, '#17145a'); g.addColorStop(1, '#0d0b2e');
+      c.fillStyle = g; c.fillRect(0, 0, W, H);
+      var cy = S ? 760 : 520, rg = c.createRadialGradient(W / 2, cy, 40, W / 2, cy, 520); rg.addColorStop(0, 'rgba(255,209,32,.42)'); rg.addColorStop(1, 'rgba(255,209,32,0)');
+      c.fillStyle = rg; c.fillRect(0, 0, W, H);
+      var seed = 7; function rnd() { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }
+      for (var i = 0; i < 140; i++) { c.globalAlpha = .25 + rnd() * .55; c.fillStyle = '#fff'; c.beginPath(); c.arc(rnd() * W, rnd() * H, 1.5 + rnd() * 4, 0, 7); c.fill(); }
+      c.globalAlpha = 1; c.textAlign = 'center'; c.textBaseline = 'alphabetic';
+      // шапка
+      var y = S ? 210 : 96;
+      c.font = '800 30px Montserrat, sans-serif'; var kt = 'ЗИМОВИЙ БІГОВИЙ ЧЕЛЕНДЖ', kw = c.measureText(kt).width + 56;
+      c.fillStyle = '#ffd120'; self.rr(c, (W - kw) / 2, y - 40, kw, 58, 29); c.fill(); c.fillStyle = '#2a1d00'; c.fillText(kt, W / 2, y);
+      c.fillStyle = '#fff'; c.font = '900 ' + (S ? 104 : 88) + 'px Montserrat, sans-serif'; c.shadowColor = 'rgba(255,209,32,.55)'; c.shadowBlur = 40;
+      c.fillText('ЗАПАЛИ ЗИМУ', W / 2, y + (S ? 130 : 108)); c.shadowBlur = 0;
+      // гірлянда: 7 лампочок = 7 обʼєктів
+      var gy = y + (S ? 205 : 160);
+      c.strokeStyle = 'rgba(255,255,255,.35)'; c.lineWidth = 4; c.beginPath(); c.moveTo(120, gy); c.quadraticCurveTo(W / 2, gy + 70, W - 120, gy); c.stroke();
+      for (i = 1; i <= 7; i++) {
+        var t = (i - .5) / 7, bx = 120 + (W - 240) * t, by = gy + 140 * t * (1 - t) + 14, on = runs >= T[i];
+        if (on) { c.shadowColor = '#ffd120'; c.shadowBlur = 30; }
+        c.fillStyle = on ? '#ffd120' : '#4b4794'; c.beginPath(); c.ellipse(bx, by + 16, 16, 22, 0, 0, 7); c.fill(); c.shadowBlur = 0;
+        c.fillStyle = '#8a86c9'; c.fillRect(bx - 8, by - 10, 16, 12);
+      }
+      // обʼєкт + Рорі
+      var oy = S ? 500 : 320, os = S ? 420 : 300;
+      var ph = self.photo;
+      if (ph) { // фото учасника в колі з жовтим сяйвом, обʼєкт і Рорі — по боках
+        var R0 = os / 2 + (S ? 20 : 15), pcx = W / 2, pcy = oy + os / 2 + (S ? 50 : 40), sw = ph.naturalWidth || ph.width, shh = ph.naturalHeight || ph.height, sc = Math.max(2 * R0 / sw, 2 * R0 / shh);
+        c.save(); c.shadowColor = 'rgba(255,209,32,.8)'; c.shadowBlur = 60; c.fillStyle = '#ffd120'; c.beginPath(); c.arc(pcx, pcy, R0 + 14, 0, 7); c.fill(); c.restore();
+        c.save(); c.beginPath(); c.arc(pcx, pcy, R0, 0, 7); c.clip(); c.drawImage(ph, pcx - sw * sc / 2, pcy - shh * sc / 2, sw * sc, shh * sc); c.restore();
+        if (obj) { var bs = S ? 190 : 150; c.shadowColor = 'rgba(255,220,80,.7)'; c.shadowBlur = 30; c.drawImage(obj, pcx - R0 - bs / 2 + 20, pcy + R0 - bs + 20, bs, bs); c.shadowBlur = 0; }
+      } else if (obj) { c.shadowColor = 'rgba(255,220,80,.7)'; c.shadowBlur = 50; c.drawImage(obj, W / 2 - os / 2 - 90, oy, os, os); c.shadowBlur = 0; }
+      if (rori && ph) { var fw0 = rori.naturalWidth / 5, fh0 = rori.naturalHeight / 4, rw0 = S ? 260 : 200, rh0 = rw0 * fh0 / fw0; c.drawImage(rori, 4 * fw0, 3 * fh0, fw0, fh0, W / 2 + os / 2 - 40, oy + os - rh0 + (S ? 120 : 72), rw0, rh0); }
+      else if (rori) { var fw = rori.naturalWidth / 5, fh = rori.naturalHeight / 4, rw = S ? 300 : 230, rh = rw * fh / fw; c.drawImage(rori, 4 * fw, 3 * fh, fw, fh, W / 2 + 70, oy + os - rh + 20, rw, rh); }
+      // імʼя і розряд
+      y = oy + os + (S ? 100 : 70) + (self.photo ? (S ? 50 : 62) : 0);
+      c.fillStyle = '#fff'; self.fit(c, me.name, W - 160, S ? 64 : 54, 900); c.fillText(me.name, W / 2, y);
+      c.fillStyle = '#ffd120'; var sub = k ? (k === 7 ? 'Галактичний електрик · таємний рівень' : k + '-й розряд · ' + LV[k].name) : 'Старт біля дому';
+      self.fit(c, sub, W - 160, 36, 800); c.fillText(sub, W / 2, y + 56);
+      // показники
+      var tiles = [[String(runs), runsW(runs)], [fkm(me.km), 'кілометрів'], [runs ? '#' + me.place : '—', 'місце з ' + all.participants], [Math.min(k, 7) + '/7', 'розрядів']];
+      var gx = 90, gw = (W - 180 - 30) / 2, th = S ? 180 : 130, ty = y + (S ? 100 : 80);
+      tiles.forEach(function (tl, j) {
+        var x = gx + (j % 2) * (gw + 30), yy = ty + Math.floor(j / 2) * (th + 26);
+        c.fillStyle = 'rgba(255,255,255,.09)'; self.rr(c, x, yy, gw, th, 34); c.fill(); c.strokeStyle = 'rgba(255,255,255,.16)'; c.lineWidth = 2; c.stroke();
+        c.fillStyle = '#fff'; c.font = '900 ' + (S ? 84 : 68) + 'px Montserrat, sans-serif'; c.fillText(tl[0], x + gw / 2, yy + th / 2 + (S ? 14 : 8));
+        c.fillStyle = '#c9c4f5'; c.font = '600 ' + (S ? 30 : 26) + 'px Montserrat, sans-serif'; c.fillText(tl[1], x + gw / 2, yy + th / 2 + (S ? 58 : 44));
+      });
+      // прогрес до наступного обʼєкта
+      var py = ty + 2 * th + 26 + (S ? 80 : 56);
+      c.fillStyle = '#e8e5ff'; var nt = n.txt.replace(/\s*(❓|🌞)\s*/g, ' ').trim(); self.fit(c, nt, W - 180, 34, 700); c.fillText(nt, W / 2, py);
+      c.fillStyle = 'rgba(255,255,255,.14)'; self.rr(c, 90, py + 28, W - 180, 26, 13); c.fill();
+      var pg = c.createLinearGradient(90, 0, W - 90, 0); pg.addColorStop(0, '#ffb400'); pg.addColorStop(1, '#ffe46b');
+      c.fillStyle = pg; self.rr(c, 90, py + 28, Math.max(26, (W - 180) * n.pct / 100), 26, 13); c.fill();
+      // підвал
+      c.fillStyle = '#b8b3ea'; c.font = '700 ' + (S ? 34 : 30) + 'px Montserrat, sans-serif';
+      c.fillText('Бігаємо з Авророю · #запализиму', W / 2, S ? Math.max(1720, py + 120) : H - 40);
+      return cv;
+    });
+  },
+  open: function () {
+    var self = this;
+    openSheet('<h2>Поділитися прогресом</h2><div class="shf"><button class="btn sm' + (this.fmt === 'story' ? ' y' : '') + '" data-f="story" type="button">Сторіз 9:16</button><button class="btn sm' + (this.fmt === 'post' ? ' y' : '') + '" data-f="post" type="button">Пост 4:5</button></div>' +
+      '<div class="shimg" id="shimg"><span>Готуємо картинку…</span></div>' +
+      '<div class="shbtn"><label class="btn" for="shph">📷 ' + (this.photo ? 'Інше фото' : 'Додати своє фото') + '</label>' + (this.photo ? '<button class="btn" id="shnoph" type="button">✖ Без фото</button>' : '') + '<input type="file" id="shph" accept="image/*" hidden></div>' +
+      '<div class="shbtn"><button class="btn y" id="shgo" type="button" disabled>📤 Поділитися</button><button class="btn" id="shsave" type="button" disabled>⬇️ Зберегти</button></div>' +
+      '<p class="meta">Якщо кнопки не спрацюють — затисни картинку пальцем і збережи її. Виставляй в Instagram, Facebook чи Telegram з позначкою #запализиму 💡</p>');
+    [].forEach.call(document.querySelectorAll('.shf button'), function (b) { b.onclick = function () { self.fmt = b.getAttribute('data-f'); self.open(); }; });
+    $('#shph').onchange = function () {
+      var f = this.files && this.files[0]; if (!f) return;
+      var u = URL.createObjectURL(f), im = new Image();
+      im.onload = function () { self.photo = im; self.open(); };
+      im.onerror = function () { toast('Не вдалося відкрити фото'); };
+      im.src = u;
+    };
+    if ($('#shnoph')) $('#shnoph').onclick = function () { self.photo = null; self.open(); };
+    this.draw(this.fmt).then(function (cv) {
+      cv.toBlob(function (blob) {
+        var url = URL.createObjectURL(blob), name = 'zapaly-zymu-' + self.fmt + '.png';
+        $('#shimg').innerHTML = '<img alt="Картка з прогресом" src="' + url + '">';
+        var file = typeof File === 'function' ? new File([blob], name, { type: 'image/png' }) : null;
+        var canShare = file && navigator.canShare && navigator.canShare({ files: [file] });
+        $('#shgo').disabled = false; $('#shsave').disabled = false;
+        if (!canShare) $('#shgo').hidden = true;
+        $('#shgo').onclick = function () { navigator.share({ files: [file], text: 'Запалюю зиму разом з Авророю! #запализиму' }).catch(function () {}); };
+        $('#shsave').onclick = function () {
+          var plain = function () { var a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove(); toast('Збережено: ' + name); };
+          if (!(window.claude && window.claude.use)) return plain();
+          window.claude.use('downloads').then(function (dl) {
+            if (!dl) return toast('Затисни картинку, щоб зберегти');
+            return dl.save({ filename: name, data: blob }).then(function () { toast('Збережено: ' + name); }, function (e) { if (!e || e.code !== 'declined') toast('Не вдалося зберегти — затисни картинку'); });
+          });
+        };
+      }, 'image/png');
+    });
+  }
+};
+/** Запроси колегу: особисте посилання; бачиш лише своїх запрошених. */
+function refHtml(r) {
+  if (!r || !r.link) return '';
+  var inv = r.invited || [];
+  return '<section class="card"><h2>🤝 Запроси колегу</h2><p class="meta">Надішли колезі своє посилання — так ми знатимемо, що в челендж привів(-ла) саме ти.</p>' +
+    '<div class="reflink" id="reflink">' + esc(r.link.replace(/^https:\/\//, '')) + '</div>' +
+    '<div class="shbtn"><button class="btn y" id="refshare" type="button">📤 Поділитися</button><button class="btn" id="refcopy" type="button">📋 Копіювати</button></div>' +
+    '<p class="meta" style="margin-top:10px">' + (inv.length ? 'Ти вже запросив(-ла): <b>' + inv.length + '</b> — ' + inv.map(esc).join(', ') : 'Поки ніхто не приєднався за твоїм посиланням.') + '</p></section>';
+}
+function wireRef(r) {
+  if (!r || !$('#refshare')) return;
+  $('#refshare').onclick = function () { if (TG && TG.openTelegramLink) TG.openTelegramLink(r.share); else window.open(r.share, '_blank', 'noopener'); };
+  $('#refcopy').onclick = function () {
+    var done = function () { toast('Посилання скопійовано'); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(r.link).then(done, function () { selRef(); });
+    else selRef();
+  };
+  function selRef() { var rg = document.createRange(); rg.selectNodeContents($('#reflink')); var sl = getSelection(); sl.removeAllRanges(); sl.addRange(rg); toast('Скопіюй виділене посилання'); }
 }
 function ranksHtml(runs) {
   var h = '';
@@ -861,7 +995,7 @@ var TAB = 'regs', DLG = null, DLGT = null, COMP = false, PICK = {}, PQ = '', LAT
 function renderAdmin() {
   var a = Z.admin;
   var unread = (a.dlg || []).reduce(function (n, t) { return n + (t.unread || 0); }, 0);
-  var tabs = [['regs', 'Заявки', a.regs.length], ['dlg', 'Повідомлення', unread], ['unf', 'Незавершені', a.unfinished], ['reps', 'Звіти', a.reps.filter(function (r) { return !r.done; }).length], ['mods', 'Модерація', a.mods.length], ['blocks', 'Блоки', a.blocks.length], ['log', 'Журнал', a.log.length], ['set', 'Налаштування', (a.settings || []).length]];
+  var tabs = [['regs', 'Заявки', a.regs.length], ['dlg', 'Повідомлення', unread], ['unf', 'Незавершені', a.unfinished], ['reps', 'Звіти', a.reps.filter(function (r) { return !r.done; }).length], ['mods', 'Модерація', a.mods.length], ['blocks', 'Блоки', a.blocks.length], ['refs', 'Запрошення', (a.refs || []).reduce(function (n, r) { return n + r.n; }, 0)], ['log', 'Журнал', a.log.length], ['set', 'Налаштування', (a.settings || []).length]];
   $('#app').innerHTML = header('Адмін-панель', 'Запали зиму · ' + Z.all.participants + ' учасників', '<a class="pill" href="' + esc(Z.url) + '?v=all">🏁 Гонка</a>') +
     '<div class="kpis"><div class="kpi"><b>' + a.regs.length + '</b><span>заявок чекає</span></div><div class="kpi"><b>' + a.reps.filter(function (r) { return !r.done && r.status === 'потрібна перевірка'; }).length + '</b><span>звітів на перевірці</span></div>' +
     '<div class="kpi"><b>' + a.mods.length + '</b><span>у модерації</span></div><button type="button" class="kpi" id="kunf" style="text-align:left"><b>' + a.unfinished + '</b><span>незавершених реєстрацій ›</span></button></div>' +
@@ -913,6 +1047,9 @@ function tabBody(a) {
     return '<div class="item"><div class="h"><div><b>' + esc(m.nick || m.name || ('id' + m.tg)) + '</b><div class="meta">' + when(m.at) + ' · ' + esc(m.why) + '</div></div></div><div class="txt">' + esc(m.text) + '</div>' +
       '<div class="acts"><button class="btn ok sm" data-act="mod_ok" data-id="' + m.id + '">✅ Опублікувати</button><button class="btn bad sm" data-act="mod_no" data-id="' + m.id + '" data-confirm="Відхилити й заблокувати автора в чаті?">⛔ Відхилити</button></div></div>';
   }).join('') : none('Черга модерації порожня');
+  if (TAB === 'refs') return (a.refs || []).length ? '<div class="card"><p class="meta">Хто привів колег за своїм посиланням (лише підтверджені учасники). Бачать тільки адміни.</p></div>' + a.refs.map(function (r, i) {
+    return '<div class="item"><div class="h"><div><b>' + (i + 1) + '. ' + esc(r.name) + '</b><div class="meta">' + r.names.map(esc).join(', ') + '</div></div><span class="st ok" style="white-space:nowrap;flex:none">🤝 ' + r.n + '</span></div></div>';
+  }).join('') : none('Поки ніхто не зареєструвався за запрошенням');
   if (TAB === 'blocks') return a.blocks.length ? a.blocks.map(function (b) {
     return '<div class="item"><div class="h"><div><b>' + esc(b.nick || b.name || ('id' + b.tg)) + '</b><div class="meta">' + esc(b.at) + ' · ' + esc(b.why) + '</div></div></div><div class="acts"><button class="btn sm" data-act="unblock" data-id="' + esc(b.tg) + '" data-confirm="Зняти обмеження в чаті?">Розблокувати</button></div></div>';
   }).join('') : none('Заблокованих немає');
