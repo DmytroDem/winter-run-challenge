@@ -25,6 +25,9 @@
 .dnew .aud{display:flex;gap:14px;flex-wrap:wrap;margin-bottom:8px}.dnew #dq{width:100%;box-sizing:border-box;margin-bottom:6px;border-radius:10px;border:1px solid var(--line);background:var(--card2);color:inherit;font:inherit;padding:8px 10px}
 .dnew .plist{max-height:220px;overflow:auto;display:flex;flex-direction:column;gap:4px;margin-bottom:6px}.dnew .plist label{display:flex;gap:8px;align-items:center}
 .dnew textarea{margin:8px 0}
+.gx{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:-2px 0 6px}.gx #gmq{flex:1;min-width:150px;box-sizing:border-box;border-radius:10px;border:1px solid var(--line);background:var(--card2);color:inherit;font:inherit;padding:7px 10px}.gx label.btn{cursor:pointer}
+.gml:empty{display:none}.gml button{text-align:left;background:var(--card2);border:1px solid var(--line);border-radius:10px;color:inherit;font:inherit;padding:7px 10px;cursor:pointer}
+.gprev{display:flex;gap:8px;align-items:flex-start;margin:0 0 8px}.gprev:empty{display:none}.gprev img{max-width:160px;max-height:160px;border-radius:10px;border:1px solid var(--line)}
 .later{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 8px}.later input[type=datetime-local]{border-radius:10px;border:1px solid var(--line);background:var(--card2);color:inherit;font:inherit;padding:7px 9px;color-scheme:dark}
 .dh{font-size:15px;margin:14px 2px 8px;color:var(--ink2)}.sched .stext{margin:6px 0;white-space:pre-wrap;word-wrap:break-word;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .sdone{margin:0 2px 6px}.sdone summary{cursor:pointer;margin-bottom:4px}
@@ -991,7 +994,7 @@ function findLink(v) {
 }
 
 /* ======================= АДМІН ======================= */
-var TAB = 'regs', DLG = null, DLGT = null, COMP = false, PICK = {}, PQ = '', LATER = false, LAT = '';
+var TAB = 'regs', DLG = null, DLGT = null, COMP = false, PICK = {}, PQ = '', LATER = false, LAT = '', IMG = null, MENT = [];
 function renderAdmin() {
   var a = Z.admin;
   var unread = (a.dlg || []).reduce(function (n, t) { return n + (t.unread || 0); }, 0);
@@ -1116,11 +1119,15 @@ function dlgBody(a) {
       ppl.filter(function (p) { return !q || p.name.toLowerCase().indexOf(q) >= 0 || PICK[p.tg]; }).map(function (p) {
         return '<label><input type="checkbox" data-pick="' + esc(p.tg) + '"' + (PICK[p.tg] ? ' checked' : '') + '> ' + esc(p.name) + ' <span class="meta">№' + esc(p.id) + '</span></label>';
       }).join('') + '</div><div class="meta" id="pcount">Вибрано: ' + Object.keys(PICK).length + '</div>' : '') +
-    '<textarea id="btext" rows="4" maxlength="3500" placeholder="Текст повідомлення…" aria-label="Текст повідомлення"></textarea>' +
+    '<textarea id="btext" rows="4" maxlength="3500" placeholder="' + (COMP === 'group' ? 'Текст допису (з зображенням — до 1024 символів)…' : 'Текст повідомлення…') + '" aria-label="Текст повідомлення"></textarea>' +
+    (COMP === 'group' ? '<div class="gx"><label class="btn sm" for="gimg">🖼 Зображення</label><input type="file" id="gimg" accept="image/*" hidden>' +
+      '<input id="gmq" type="search" placeholder="👤 Згадати учасника…" aria-label="Згадати учасника" autocomplete="off"></div><div id="gmlist" class="plist gml"></div>' +
+      '<div id="gprev" class="gprev">' + (IMG ? '<img src="' + IMG + '" alt="Зображення до допису"><button class="btn bad sm" id="gimgx" type="button">✖ Прибрати</button>' : '') + '</div>' +
+      '<div class="meta" id="gment">' + mentHtml() + '</div>' : '') +
     '<div class="later"><label><input type="checkbox" id="blater"' + (LATER ? ' checked' : '') + '> ⏰ Відкласти відправку</label>' +
     (LATER ? '<input type="datetime-local" id="bat" value="' + esc(LAT || defLater()) + '" aria-label="Дата й час відправки"><span class="meta">за київським часом</span>' : '') + '</div>' +
     '<div class="acts"><button class="btn y" id="bsend" type="button">' + (LATER ? 'Запланувати' : 'Надіслати') + '</button><button class="btn" id="bcancel" type="button">Скасувати</button></div>' +
-    '<div class="meta">' + (COMP === 'group' ? 'Повідомлення з\u02bcявиться в групі челенджу від імені бота, як є, без позначок. Посилання в ньому антиспам не чіпає.' : 'Учасник отримає повідомлення від бота з позначкою «від організаторів» і зможе відповісти прямо в чаті з ботом, відповідь з\u02bcявиться тут.') + '</div></div>';
+    '<div class="meta">' + (COMP === 'group' ? 'Повідомлення з\u02bcявиться в групі челенджу від імені бота, як є, без позначок. Посилання в ньому антиспам не чіпає. Згадані учасники отримають сповіщення від Telegram.' : 'Учасник отримає повідомлення від бота з позначкою «від організаторів» і зможе відповісти прямо в чаті з ботом, відповідь з\u02bcявиться тут.') + '</div></div>';
   var sc = a.sched || { pend: [], done: [] };
   var schedHtml = !sc.pend.length ? '' : '<h3 class="dh">⏰ Заплановані</h3>' + sc.pend.map(function (x) {
     return '<div class="item sched"><div class="meta"><b>' + hm(x.at + ':00') + '</b> · ' + esc(x.to) + ' · від ' + esc(x.by) + '</div><div class="stext">' + esc(x.text) + '</div>' +
@@ -1133,6 +1140,28 @@ function dlgBody(a) {
       return '<button type="button" class="item dli" data-tg="' + esc(t.tg) + '"><span class="dn"><b>' + esc(t.name) + '</b>' + (t.unread ? '<i class="ubadge">' + t.unread + '</i>' : '') + '<span class="meta">' + hm(t.at) + '</span></span>' +
         '<span class="meta dl">' + (t.dir === 'out' ? '↪ ' : '') + esc(t.last) + '</span></button>';
     }).join('') : '<div class="card empty">Поки що немає діалогів. Учасники можуть написати боту, а ти — першим через «Написати».</div>');
+}
+function mentHtml() { return MENT.length ? 'Згадані: ' + MENT.map(function (m) { return esc(m.name); }).join(', ') : ''; }
+/** Зменшує фото до 1600 px по довшій стороні (JPEG), щоб запит до Apps Script лишався легким. */
+function shrinkImg(file, cb) {
+  var fr = new FileReader();
+  fr.onload = function () {
+    var im = new Image();
+    im.onload = function () {
+      var k = Math.min(1, 1600 / Math.max(im.width, im.height)), cv = document.createElement('canvas');
+      cv.width = Math.round(im.width * k); cv.height = Math.round(im.height * k);
+      var x = cv.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, cv.width, cv.height); x.drawImage(im, 0, 0, cv.width, cv.height);
+      cb(cv.toDataURL('image/jpeg', 0.85));
+    };
+    im.onerror = function () { cb(null); };
+    im.src = fr.result;
+  };
+  fr.onerror = function () { cb(null); };
+  fr.readAsDataURL(file);
+}
+/** Допис у групу: текст + згадки (лише ті, чиє «@Ім'я» лишилось у тексті) + зображення. */
+function grpPayload(txt) {
+  return { text: txt, ment: MENT.filter(function (m) { return txt.indexOf('@' + m.name) >= 0; }), img: IMG ? IMG.split(',')[1] : '' };
 }
 function defLater() {
   var d = new Date(Date.now() + 3600000); d.setMinutes(0, 0, 0);
@@ -1167,7 +1196,30 @@ function wireDlg() {
     }).catch(function (e) { b.disabled = false; toast('Не вдалося: ' + (e && e.message || 'помилка мережі')); });
   };
   if ($('#dnew')) $('#dnew').onclick = function () { COMP = 'pick'; PICK = {}; PQ = ''; renderAdmin(); };
-  if ($('#bcancel')) $('#bcancel').onclick = function () { COMP = false; LATER = false; LAT = ''; renderAdmin(); };
+  if ($('#bcancel')) $('#bcancel').onclick = function () { COMP = false; LATER = false; LAT = ''; IMG = null; MENT = []; renderAdmin(); };
+  if ($('#gimg')) $('#gimg').onchange = function () {
+    var f = this.files && this.files[0]; if (!f) return;
+    if (!/^image\//.test(f.type)) return toast('Це не зображення');
+    var keep = $('#btext').value;
+    shrinkImg(f, function (d) { if (!d) return toast('Не вдалося прочитати зображення'); IMG = d; renderAdmin(); $('#btext').value = keep; });
+  };
+  if ($('#gimgx')) $('#gimgx').onclick = function () { var keep = $('#btext').value; IMG = null; renderAdmin(); $('#btext').value = keep; };
+  if ($('#gmq')) $('#gmq').oninput = function () {
+    var q = this.value.trim().toLowerCase(), box = $('#gmlist');
+    if (q.length < 2) { box.innerHTML = ''; return; }
+    box.innerHTML = (Z.admin.people || []).filter(function (p) { return p.name.toLowerCase().indexOf(q) >= 0; }).slice(0, 8).map(function (p) {
+      return '<button type="button" data-mtg="' + esc(p.tg) + '">' + esc(p.name) + '</button>';
+    }).join('') || '<div class="meta">Нікого не знайдено</div>';
+    [].forEach.call(box.querySelectorAll('[data-mtg]'), function (b) {
+      b.onclick = function () {
+        var tg = b.getAttribute('data-mtg'), p = (Z.admin.people || []).filter(function (x) { return x.tg === tg; })[0]; if (!p) return;
+        if (!MENT.some(function (m) { return m.tg === tg; })) MENT.push({ tg: tg, name: p.name });
+        var t = $('#btext'), at = t.selectionStart != null ? t.selectionStart : t.value.length, ins = (at && !/\s$/.test(t.value.slice(0, at)) ? ' ' : '') + '@' + p.name + ' ';
+        t.value = t.value.slice(0, at) + ins + t.value.slice(at); t.focus(); try { t.setSelectionRange(at + ins.length, at + ins.length); } catch (e) {}
+        $('#gmq').value = ''; box.innerHTML = ''; $('#gment').innerHTML = mentHtml();
+      };
+    });
+  };
   if ($('#blater')) $('#blater').onchange = function () { var keep = $('#btext').value; LATER = this.checked; renderAdmin(); $('#btext').value = keep; };
   if ($('#bat')) $('#bat').onchange = function () { LAT = this.value; };
   [].forEach.call(document.querySelectorAll('input[name=aud]'), function (r) { r.onchange = function () { var keep = $('#btext').value; COMP = r.value; renderAdmin(); $('#btext').value = keep; }; });
@@ -1175,7 +1227,8 @@ function wireDlg() {
   [].forEach.call(document.querySelectorAll('[data-pick]'), function (c) { c.onchange = function () { var k = c.getAttribute('data-pick'); if (c.checked) PICK[k] = 1; else delete PICK[k]; $('#pcount').textContent = 'Вибрано: ' + Object.keys(PICK).length; }; });
   if ($('#bsend')) $('#bsend').onclick = function () {
     var b = this, txt = $('#btext').value.trim(), all = COMP === 'all', grp = COMP === 'group', ids = grp ? [] : Object.keys(PICK);
-    if (!txt) return toast('Напиши текст');
+    if (!txt && !(grp && IMG)) return toast('Напиши текст');
+    if (grp && IMG && txt.length > 1024) return toast('Підпис до зображення — до 1024 символів (зараз ' + txt.length + ')');
     if (!all && !grp && !ids.length) return toast('Вибери хоча б одного учасника');
     if (LATER) {
       var at = ($('#bat') || {}).value || '';
@@ -1183,19 +1236,21 @@ function wireDlg() {
       var nice = at.slice(8, 10) + '.' + at.slice(5, 7) + ' о ' + at.slice(11, 16);
       return confirmThen('Запланувати повідомлення ' + (grp ? 'в групу' : all ? 'всім учасникам' : ids.length === 1 ? 'одній людині' : 'вибраним (' + ids.length + ')') + ' на ' + nice + '?', function () {
         b.disabled = true;
-        call('adminAct', Z.token, 'msg_sched', 'x', JSON.stringify({ to: grp ? 'group' : all ? 'all' : 'ids', ids: ids, text: txt, at: at.replace('T', ' ') })).then(function (r) {
+        var sp = { to: grp ? 'group' : all ? 'all' : 'ids', ids: ids, text: txt, at: at.replace('T', ' ') };
+        if (grp) { var gp = grpPayload(txt); sp.ment = gp.ment; sp.img = gp.img; }
+        call('adminAct', Z.token, 'msg_sched', 'x', JSON.stringify(sp)).then(function (r) {
           toast(r.msg || (r.ok ? 'Заплановано' : 'Помилка'));
           if (r.admin) Z.admin = r.admin;
-          if (r.ok) { COMP = false; PICK = {}; LATER = false; LAT = ''; renderAdmin(); } else { b.disabled = false; }
+          if (r.ok) { COMP = false; PICK = {}; LATER = false; LAT = ''; IMG = null; MENT = []; renderAdmin(); } else { b.disabled = false; }
         }).catch(function (e) { b.disabled = false; toast('Не вдалося: ' + (e && e.message || 'помилка мережі')); });
       });
     }
     if (grp) return confirmThen('Опублікувати це повідомлення в групі від імені бота?', function () {
       b.disabled = true;
-      call('adminAct', Z.token, 'grp_post', 'x', txt).then(function (r) {
+      call('adminAct', Z.token, 'grp_post', 'x', JSON.stringify(grpPayload(txt))).then(function (r) {
         toast(r.msg || (r.ok ? 'Опубліковано' : 'Помилка'));
         if (r.admin) Z.admin = r.admin;
-        if (r.ok) { COMP = false; renderAdmin(); } else { b.disabled = false; }
+        if (r.ok) { COMP = false; IMG = null; MENT = []; renderAdmin(); } else { b.disabled = false; }
       }).catch(function (e) { b.disabled = false; toast('Не вдалося: ' + (e && e.message || 'помилка мережі')); });
     });
     var go = function () {
