@@ -119,6 +119,10 @@ button.kpi{display:block;width:100%;font:inherit;color:inherit}
 .obj image{transition:opacity .4s,transform .5s cubic-bezier(.2,1.6,.4,1);transform-box:fill-box;transform-origin:50% 90%}
 .obj.hid image{opacity:0;transform:scale(.4)}
 .obj .q{transition:opacity .3s}
+.poll .pollbtns{display:flex;flex-direction:column;gap:10px;margin:14px 0 6px}.poll .pollbtns .btn{width:100%}.fin-card p{margin:0 0 10px}
+.fin .lit{opacity:0;transition:opacity .8s}.fin.on .lit{opacity:1;animation:finblink 1.6s ease-in-out infinite}
+@keyframes finblink{50%{opacity:.75}}
+@media (prefers-reduced-motion: reduce){.fin.on .lit{animation:none}}
 .obj:not(.hid) .q{opacity:0;pointer-events:none}
 .q circle{fill:#fff;stroke:#5b4fd1;stroke-width:3}
 .q text{fill:#5b4fd1;font:800 26px system-ui;text-anchor:middle;dominant-baseline:central}
@@ -348,14 +352,28 @@ function api(fn, args) {
 function RouteMap(host, mode) {
   var self = this;
   this.host = host; this.mode = mode;
-  var svg = this.svg = svgEl('svg', { 'class': 'route', viewBox: '0 0 2048 427', role: 'img', 'aria-label': 'Маршрут від дому до таємного рівня' }, host);
+  // учасник обрав «бігати далі»: карта продовжується в темряву (дзеркальне продовження), кожна пробіжка ставить ліхтар
+  this.ext = mode === 'me' && !!(Z.me && Z.me.finish === 'continue');
+  var W = this.ext ? 4096 : 2048;
+  var svg = this.svg = svgEl('svg', { 'class': 'route', viewBox: '0 0 ' + W + ' 427', role: 'img', 'aria-label': 'Маршрут від дому до таємного рівня' }, host);
+  if (this.ext) svg.style.aspectRatio = W + '/427';
   var defs = svgEl('defs', {}, svg);
   var rg = svgEl('radialGradient', { id: 'glow' }, defs);
   svgEl('stop', { offset: '0', 'stop-color': '#fff7b8', 'stop-opacity': '.95' }, rg);
   svgEl('stop', { offset: '.35', 'stop-color': '#ffd84a', 'stop-opacity': '.5' }, rg);
   svgEl('stop', { offset: '1', 'stop-color': '#ffd84a', 'stop-opacity': '0' }, rg);
-  svgEl('image', { href: img('base'), width: 2048, height: 427 }, svg);
+  svgEl('image', { href: img('base'), width: 2048, height: 427, preserveAspectRatio: 'none' }, svg);
   this.road = svgEl('path', { d: ROAD, fill: 'none', stroke: 'none' }, svg);
+  if (this.ext) {
+    var mir = svgEl('image', { href: img('base'), width: 2048, height: 427, preserveAspectRatio: 'none', transform: 'translate(4096 0) scale(-1 1)' }, svg);
+    svg.insertBefore(mir, this.road.previousSibling); // під основною картою: край основної ляже на однакові кольори, без шва
+    // вивіска «Аврора» в дзеркальній частині — накладаємо незадзеркалену, щоб текст читався
+    var sg = svgEl('svg', { x: 4096 - 692, y: 86, width: 154, height: 38, viewBox: '538 86 154 38' }, svg);
+    svgEl('image', { href: img('base'), width: 2048, height: 427, preserveAspectRatio: 'none' }, sg);
+    var L0 = this.road.getTotalLength(), pts = [];
+    for (var s = L0; s >= 0; s -= 6) { var q0 = this.road.getPointAtLength(s); pts.push((4096 - q0.x).toFixed(1) + ' ' + q0.y.toFixed(1)); }
+    this.road.setAttribute('d', ROAD + ' H2084 L' + pts.join(' L'));
+  }
   // будинки, що загоряються
   this.houses = Object.keys(G.houses).map(function (k) {
     var h = G.houses[k];
@@ -373,6 +391,12 @@ function RouteMap(host, mode) {
     (function (kk) { g.addEventListener('click', function () { self.onObj && self.onObj(kk); }); })(k);
     this.objs[k] = g;
   }
+  // фініш: вивіска «Запали зиму» (загоряється, коли Рорі перетинає стрічку або челендж завершено) і стрічка
+  var fg = this.fin = svgEl('g', { 'class': 'fin' }, svg);
+  svgEl('image', { href: img('f_sign'), x: 1756.8, y: 179.5, width: 121.2, height: 76.8 }, fg);
+  svgEl('image', { href: img('f_signl'), x: 1756.8, y: 179.5, width: 121.2, height: 76.8, 'class': 'lit' }, fg);
+  svgEl('image', { href: img('f_tape'), x: 1795.7, y: 214.5, width: 37.9, height: 89 }, fg);
+  this.finAt = this.runsAtX(1801);
   // лампочки гірлянди: поріг у пробіжках пропорційно відрізку
   var segs = [[], [], [], [], [], [], [], []];
   G.bulbs.forEach(function (b) { var s = 7; for (var i = 1; i <= 7; i++) if (b.x <= STX[i]) { s = i; break; } segs[s].push(b); });
@@ -388,11 +412,42 @@ function RouteMap(host, mode) {
       self.bulbs.push({ e: g, thr: thr });
     });
   });
+  this.dist = STX.map(function (x) { return self.distAtX(x); });
+  if (this.ext) this.dark(svg, defs);
   this.marks = svgEl('g', {}, svg);
   this.actors = svgEl('g', {}, svg);
-  this.dist = STX.map(function (x) { return self.distAtX(x); });
   this.r = -1;
 }
+/** Темрява за фінішем: маска з «дірками» світла від ліхтарів і навколо Рорі. */
+var EXTRA = 45; // скільки пробіжок понад 31 вміщує продовження (довжина кроку Рорі в темряві)
+RouteMap.prototype.dark = function (svg, defs) {
+  var self = this, d7 = this.dist[7], L = this.road.getTotalLength();
+  this.step = (L - d7 - 40) / EXTRA;
+  var hg = svgEl('radialGradient', { id: 'hole' }, defs);
+  svgEl('stop', { offset: '0', 'stop-color': '#000', 'stop-opacity': '1' }, hg);
+  svgEl('stop', { offset: '.55', 'stop-color': '#000', 'stop-opacity': '.85' }, hg);
+  svgEl('stop', { offset: '1', 'stop-color': '#000', 'stop-opacity': '0' }, hg);
+  var eg = svgEl('linearGradient', { id: 'darkedge', x1: '0', x2: '1', y1: '0', y2: '0' }, defs);
+  svgEl('stop', { offset: '0', 'stop-color': '#fff', 'stop-opacity': '0' }, eg);
+  svgEl('stop', { offset: '1', 'stop-color': '#fff', 'stop-opacity': '1' }, eg);
+  var m = svgEl('mask', { id: 'dkm', maskUnits: 'userSpaceOnUse', x: 0, y: 0, width: 4096, height: 427 }, defs);
+  // темрява відсувається вправо цілком: м'який край іде за останньою запаленою лампочкою
+  this.edgeG = svgEl('rect', { x: 1990, y: 0, width: 112, height: 427, fill: 'url(#darkedge)' }, m);
+  this.edgeW = svgEl('rect', { x: 2100, y: 0, width: 4096, height: 427, fill: '#fff' }, m);
+  this.holes = svgEl('g', {}, m);
+  this.lamps = [];
+  var lg = svgEl('g', { 'class': 'lamps' }, svg); // під темрявою: видно лише ті, що вже світять
+  svgEl('rect', { x: 0, y: 0, width: 4096, height: 427, fill: '#080b24', opacity: '.93', mask: 'url(#dkm)', 'pointer-events': 'none' }, svg);
+  // лампочки на ЛЕП у продовженні: ті самі гірлянди, що на основній карті, віддзеркалені; кожна загоряється, коли Рорі її минає
+  G.bulbs.forEach(function (b) {
+    var bx = 4096 - b.x, thr = self.runsAtDist(self.distAtX(bx));
+    if (bx < 2060) return;
+    var g = svgEl('g', { 'class': 'bulb off' }, lg);
+    svgEl('circle', { cx: bx, cy: b.y, r: 17, fill: 'url(#glow)' }, g);
+    svgEl('circle', { cx: bx, cy: b.y, r: b.r, fill: '#ffe24d', stroke: '#2a2350', 'stroke-width': 1.1 }, g);
+    self.lamps.push({ e: g, x: bx, thr: thr });
+  });
+};
 RouteMap.prototype.distAtX = function (x) {
   var lo = 0, hi = this.road.getTotalLength();
   for (var i = 0; i < 30; i++) { var mid = (lo + hi) / 2; if (this.road.getPointAtLength(mid).x < x) lo = mid; else hi = mid; }
@@ -404,11 +459,13 @@ RouteMap.prototype.runsAtX = function (x) {
   return 31;
 };
 RouteMap.prototype.distAtRuns = function (r) {
+  if (this.ext && r > 31) return Math.min(this.dist[7] + (r - 31) * this.step, this.road.getTotalLength() - 20);
   r = Math.max(0, Math.min(31, r));
   for (var i = 1; i < T.length; i++) if (r <= T[i]) return this.dist[i - 1] + (this.dist[i] - this.dist[i - 1]) * (r - T[i - 1]) / (T[i] - T[i - 1]);
   return this.dist[7];
 };
 RouteMap.prototype.runsAtDist = function (d) {
+  if (this.ext && d > this.dist[7]) return 31 + (d - this.dist[7]) / this.step;
   for (var i = 1; i < T.length; i++) if (d <= this.dist[i]) return T[i - 1] + (T[i] - T[i - 1]) * (d - this.dist[i - 1]) / (this.dist[i] - this.dist[i - 1]);
   return 31;
 };
@@ -419,6 +476,13 @@ RouteMap.prototype.light = function (r) {
   this.r = r;
   this.bulbs.forEach(function (b) { b.e.classList.toggle('off', r < b.thr); });
   this.houses.forEach(function (h) { h.e.classList.toggle('on', r >= h.at - 0.01); });
+  this.fin.classList.toggle('on', r >= this.finAt - 0.01 || !!(Z.today && Z.today > (Z.end || '2027-02-28')));
+  if (this.ext) {
+    var ex = Math.max(2100, this.pt(this.distAtRuns(r)).x + 110);
+    this.lamps.forEach(function (l) { var on = r >= l.thr - 0.01; l.e.classList.toggle('off', !on); if (on) ex = Math.max(ex, l.x + 140); });
+    if (r >= 31 + EXTRA - 0.01) ex = 4300; // усе продовження пройдено — темряви не лишилось
+    this.edgeG.setAttribute('x', ex - 112); this.edgeW.setAttribute('x', ex);
+  }
 };
 RouteMap.prototype.reveal = function (k, on) { if (this.objs[k]) this.objs[k].classList.toggle('hid', !on); };
 RouteMap.prototype.scale = function () { return this.svg.getBoundingClientRect().height / 427; };
@@ -534,21 +598,73 @@ var Cine = {
   play: function (k) {
     if (Play.skip || reduced) return Promise.resolve();
     var box = $('#cine');
-    box.innerHTML = '<div class="box"><img alt="" src="' + img('o_' + LV[k].k) + '"><div class="k">' + (k === 7 ? 'Галактичний електрик' : k + '-й розряд') + '</div>' +
+    box.innerHTML = '<div class="box"><img alt="" src="' + img('o_' + LV[k].k) + '"><div class="k">' + (k === 7 ? 'Головний енергетик країни' : k + '-й розряд') + '</div>' +
       '<h3>' + esc(k === 7 ? 'Таємний рівень відкрито!' : LV[k].name) + '</h3><p>' + (k === 7 ? 'Ти пробіг(-ла) понад 30 разів' : 'Відкрито на ' + T[k] + '-й пробіжці') + '</p>' +
       '<button class="btn y" type="button">Далі</button></div>';
     box.hidden = false;
     return new Promise(function (done) {
       var close = function () { clearTimeout(t); box.hidden = true; box.innerHTML = ''; done(); };
+      if (k === 7) { // таємний рівень: чекаємо дотику, і «Далі» вмикає фінальний ролик (у тому самому дотику, тож зі звуком)
+        var t = 0;
+        box.querySelector('button').onclick = function () { clearTimeout(t); box.hidden = true; box.innerHTML = ''; Cine.video('finale', 'Головний енергетик країни · фінал', true).then(function () { return Z.me && Z.me.finish == null ? Finish.ask() : null; }).then(done); };
+        box.onclick = function (e) { if (e.target === box) close(); };
+        return;
+      }
       var t = setTimeout(close, 5000);
       box.querySelector('button').onclick = close; box.onclick = function (e) { if (e.target === box) close(); };
     });
   }
 };
 
+/** Після фіналу: опитування «продовжити до кінця челенджу чи завершити достроково». Відповідь зберігається; змінити можна в «Моєму маршруті». */
+var Finish = {
+  // відповідь зберігається в Telegram CloudStorage (прив'язана до людини, видна з будь-якого пристрою) + localStorage як запасний варіант
+  KEY: 'zz_finish',
+  cs: function () { return TG && TG.CloudStorage && (!TG.isVersionAtLeast || TG.isVersionAtLeast('6.9')) ? TG.CloudStorage : null; },
+  save: function (f) {
+    try { localStorage.setItem(Finish.KEY, f); } catch (e) {}
+    var cs = Finish.cs(); if (cs) try { cs.setItem(Finish.KEY, f); } catch (e) {}
+  },
+  load: function (cb) {
+    var v = null, done = false; try { v = localStorage.getItem(Finish.KEY); } catch (e) {}
+    var fin = function (x) { if (done) return; done = true; cb(x === 'finish' || x === 'continue' ? x : null); };
+    var cs = Finish.cs(); if (!cs) return fin(v);
+    setTimeout(function () { fin(v); }, 1500);
+    try { cs.getItem(Finish.KEY, function (err, x) { fin(!err && x ? x : v); }); } catch (e) { fin(v); }
+  },
+  end: function () { var e = String((Z && Z.end) || '2027-02-28'); return e.slice(8, 10) + '.' + e.slice(5, 7); },
+  ask: function () {
+    var box = $('#cine');
+    box.innerHTML = '<div class="box poll"><img alt="" src="' + img('o_' + LV[7].k) + '"><div class="k">Головний енергетик країни</div>' +
+      '<h3>Що далі?</h3><p>Маршрут пройдено повністю. Бігатимеш далі до ' + Finish.end() + ' чи завершиш челендж достроково?</p>' +
+      '<div class="pollbtns"><button class="btn y" type="button" data-f="continue">🏃 Продовжити до ' + Finish.end() + '</button>' +
+      '<button class="btn" type="button" data-f="finish">🏁 Завершити достроково</button></div><p class="meta">Рішення можна змінити в «Моєму маршруті».</p></div>';
+    box.hidden = false;
+    return new Promise(function (done) {
+      [].forEach.call(box.querySelectorAll('[data-f]'), function (b) {
+        b.onclick = function () {
+          var f = b.getAttribute('data-f'); Z.me.finish = f; box.hidden = true; box.innerHTML = '';
+          Finish.save(f);
+          toast(f === 'finish' ? '🏁 Челендж завершено. Дякуємо, енергетику!' : '🏃 Біжимо далі! Пробіжки й надалі зараховуються');
+          if (Finish.busy) { Finish.again = f === 'continue'; if (!Finish.again && $('#fincard')) { $('#fincard').outerHTML = Finish.card(Z.me); Finish.wire(); } } // під час анімації: «далі» — перемалюємо карту, коли Рорі зупиниться
+          else if ($('#fincard')) renderMe();
+          done();
+        };
+      });
+    });
+  },
+  card: function (me) {
+    if (!me || me.runs < 31) return '';
+    var f = me.finish, t = f === 'finish' ? '🏁 Ти завершив(-ла) челендж достроково. Результат зафіксовано: <b>' + me.runs + '</b> ' + runsW(me.runs) + '.'
+      : f === 'continue' ? '🏃 Біжиш далі до ' + Finish.end() + ' — пробіжки й надалі зараховуються.' : 'Маршрут пройдено! Обери: бігти далі до ' + Finish.end() + ' чи завершити достроково.';
+    return '<section class="card fin-card" id="fincard"><p>' + t + '</p><button class="btn sm' + (f ? '' : ' y') + '" id="finchg" type="button">' + (f ? 'Змінити рішення' : 'Обрати') + '</button></section>';
+  },
+  wire: function () { if ($('#finchg')) $('#finchg').onclick = function () { Finish.ask(); }; }
+};
+
 /** Відео-сцени. Інтро показуємо один раз при першому відкритті «Мого маршруту»; потім — кнопкою «🎬 Інтро». */
 var CINE_BASE = window.MINIAPP || window.BANNER ? 'cine/' : 'https://dmytrodem.github.io/winter-run-challenge/cine/';
-Cine.video = function (name, title) {
+Cine.video = function (name, title, auto) {
   var box = $('#vid');
   box.innerHTML = '<div class="vbox"><div class="vh"><b>' + esc(title) + '</b><button type="button" class="btn sm" id="vx">Пропустити ⏭</button></div>' +
     '<div class="vw"><video id="vv" playsinline preload="auto" poster="' + CINE_BASE + name + '.jpg" src="' + CINE_BASE + name + '.mp4"></video>' +
@@ -559,6 +675,7 @@ Cine.video = function (name, title) {
     var fin = false, close = function () { if (fin) return; fin = true; try { v.pause(); } catch (e) {} box.hidden = true; box.innerHTML = ''; done(); };
     var go = function () { pb.hidden = true; v.controls = true; var pr = v.play(); if (pr && pr.catch) pr.catch(function () { pb.hidden = false; }); };
     pb.onclick = go; v.onended = function () { setTimeout(close, 400); }; v.onerror = close;
+    if (auto) go();
     $('#vx').onclick = close;
   });
 };
@@ -608,9 +725,10 @@ function nextInfo(runs) {
 function renderMe() {
   var me = Z.me, runs = me.runs, n = nextInfo(runs), k = lvl(runs), all = Z.all || { participants: 0 };
   var html = header('Мій маршрут', period(), '<a class="pill" href="' + esc(Z.url) + '?v=all">🏁 Гонка</a>') +
-    '<section class="card hero"><div class="face">' + faceSvg() + '</div><div class="who"><b>' + esc(me.name) + '</b><span>' + (k ? esc(LV[k].name) + ' · ' + (k === 7 ? 'галактичний електрик' : k + '-й розряд') : 'Старт біля дому') + '</span></div>' +
+    '<section class="card hero"><div class="face">' + faceSvg() + '</div><div class="who"><b>' + esc(me.name) + '</b><span>' + (k ? esc(LV[k].name) + ' · ' + (k === 7 ? 'головний енергетик країни' : k + '-й розряд') : 'Старт біля дому') + '</span></div>' +
     '<div class="stats"><div class="stat"><b>' + runs + '</b><span>' + runsW(runs) + '</span></div><div class="stat"><b>' + fkm(me.km) + '</b><span>км</span></div><div class="stat"><b>' + (runs ? me.place : '—') + '</b><span>місце з ' + all.participants + '</span></div></div>' +
     '<div class="next"><div class="lbl"><span>' + esc(n.txt) + '</span><span class="num">' + n.pct + '%</span></div><div class="bar"><i id="nbar"></i></div></div></section>' +
+    Finish.card(me) +
     '<section class="mapcard"><div class="maphead"><h2>Маршрут Рорі</h2><small>гортай карту пальцем</small></div><div class="mapwrap" id="map"></div>' +
     '<div class="mapctl"><button class="btn y sm" id="replay" type="button">▶ Повторити маршрут</button><button class="btn sm" id="skip" type="button" hidden>⏭ Пропустити</button><button class="btn sm" id="intro" type="button">🎬 Інтро</button>' + (window.SHARE_CARD ? '<button class="btn sm" id="share" type="button">📸 Поділитися</button>' : '') + '</div></section>' +
     '<section class="card"><h2>Розряди <small>' + Math.min(k, 7) + ' з 7</small></h2><div class="ranks">' + ranksHtml(runs) + '</div></section>' +
@@ -632,11 +750,12 @@ function renderMe() {
   requestAnimationFrame(function () { map.center(rori.x); });
   var playing = false;
   function play(a, b, withCine) {
-    if (playing) return; playing = true; Play.skip = false;
+    if (playing) return; playing = true; Play.skip = false; Finish.busy = true;
     $('#skip').hidden = false; $('#replay').disabled = true;
     state(a); rori.frame(19); map.center(rori.x);
     seq(map, rori, a, b, withCine).then(function () {
-      playing = false; Play.skip = false; state(b); rori.frame(19);
+      playing = false; Play.skip = false; Finish.busy = false; state(b); rori.frame(19);
+      if (Finish.again) { Finish.again = false; me.seen = Math.min(31, b); return renderMe(); }
       $('#skip').hidden = true; $('#replay').disabled = false; map.center(rori.x, true);
       if (b > (me.seen || 0)) { me.seen = b; call('dashSeen', Z.token, b).catch(function () {}); }
     }).catch(function (e) { playing = false; $('#skip').hidden = true; $('#replay').disabled = false; if (window.console) console.error(e); });
@@ -647,6 +766,7 @@ function renderMe() {
   $('#intro').hidden = !Cine.started();
   if ($('#share')) $('#share').onclick = function () { Share.open(); };
   wireRef(Z.me.ref);
+  Finish.wire();
   Cine.intro().then(function () {
     if (runs > from) setTimeout(function () { play(from, runs, true); }, 700);
     else if (me.seen === null || me.seen === undefined) call('dashSeen', Z.token, runs).catch(function () {});
@@ -702,7 +822,7 @@ var Share = {
       // імʼя і розряд
       y = oy + os + (S ? 100 : 70) + (self.photo ? (S ? 50 : 62) : 0);
       c.fillStyle = '#fff'; self.fit(c, me.name, W - 160, S ? 64 : 54, 900); c.fillText(me.name, W / 2, y);
-      c.fillStyle = '#ffd120'; var sub = k ? (k === 7 ? 'Галактичний електрик · таємний рівень' : k + '-й розряд · ' + LV[k].name) : 'Старт біля дому';
+      c.fillStyle = '#ffd120'; var sub = k ? (k === 7 ? 'Головний енергетик країни · таємний рівень' : k + '-й розряд · ' + LV[k].name) : 'Старт біля дому';
       self.fit(c, sub, W - 160, 36, 800); c.fillText(sub, W / 2, y + 56);
       // показники
       var tiles = [[String(runs), runsW(runs)], [fkm(me.km), 'кілометрів'], [runs ? '#' + me.place : '—', 'місце з ' + all.participants], [Math.min(k, 7) + '/7', 'розрядів']];
@@ -1335,7 +1455,7 @@ function boot() {
     var dq = (location.search.match(/[?&]dlg=(\d+)/) || [])[1];
     if (dq && Z.admin) { Z.mode = 'admin'; TAB = 'dlg'; DLG = dq; setTimeout(function () { openDlg(dq); }, 0); }
     else if (want === 'all') Z.mode = 'all';
-    render();
+    Finish.load(function (f) { if (Z.me && f && Z.me.finish == null) Z.me.finish = f; render(); });
   }).catch(function (e) {
     hideLoader();
     $('#app').innerHTML = '<div class="card empty" style="margin-top:30vh">Не вдалося завантажити дані. Перевір інтернет і відкрий ще раз.<br><small>' + esc(e && e.message || '') + '</small></div>';
